@@ -468,9 +468,9 @@
                         <input type="number" id="fUnitSalaryPct" min="0" max="100" step="0.5" value="10" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold focus:ring-2 focus:ring-blue-500 focus:outline-none">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">% Hoa hồng (Mở khi đã thanh toán)</label>
-                        <input type="number" id="fCommissionPct" min="0" max="100" step="0.5" value="0" disabled class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-slate-100 focus:ring-2 focus:ring-blue-500 focus:outline-none">
-                        <p id="fCommissionHint" class="text-[11px] text-slate-500 mt-1">Chưa có ngày thanh toán: mặc định bằng 0%.</p>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">% Hoa hồng (Tính tiền khi thanh toán)</label>
+                        <input type="number" id="fCommissionPct" min="0" max="100" step="0.5" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        <p id="fCommissionHint" class="text-[11px] text-slate-500 mt-1">Chưa thanh toán: vẫn lưu % hoa hồng, tiền hoa hồng tạm tính bằng 0 ₫.</p>
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Ghi chú hợp đồng</label>
@@ -2488,47 +2488,16 @@
                 const equipmentFee = Number(rec.equipmentFee) || 0;
                 const equipmentQty = Number(rec.equipmentQty) || 0;
                 const unitSalaryPct = rec.unitSalaryPct !== undefined && rec.unitSalaryPct !== '' ? Number(rec.unitSalaryPct) : 10;
-                // Rule: Only allow commission if paid; otherwise default = 0
-                const effectiveCommPct = isPaid ? (Number(rec.commissionPct) || 0) : 0;
+                // Allow entering/storing % commission even before payment; actual commission payout is 0 until paid
+                const configuredCommPct = Number(rec.commissionPct) || 0;
+                const effectiveCommPct = isPaid ? configuredCommPct : 0;
 
                 const fullUnitSalary = Math.round(fee * (unitSalaryPct / 100));
-                const fullCommission = Math.round(fee * (effectiveCommPct / 100));
+                const fullCommission = isPaid ? Math.round(fee * (configuredCommPct / 100)) : 0;
+                const expectedCommission = Math.round(fee * (configuredCommPct / 100));
 
                 let eligibleUnitSalary = fullUnitSalary;
-                let eligibleCommission = fullCommission;
-                let isPriorContractPaidThisMonth = false;
-                let isPaidInFutureMonth = false;
-
-                if (selectedPeriod !== 'ALL') {
-                    const createdInSelected = contractPeriod === selectedPeriod;
-                    const createdBeforeSelected = contractPeriod && comparePeriodMMYYYY(contractPeriod, selectedPeriod) < 0;
-                    const paidInSelected = isPaid && paymentPeriod === selectedPeriod;
-
-                    // Criteria: Contracts created in the selected month OR contracts from previous months paid in the selected month
-                    if (!createdInSelected && !(createdBeforeSelected && paidInSelected)) {
-                        return;
-                    }
-
-                    if (createdBeforeSelected && paidInSelected) {
-                        // Already received unit salary in prior creation month -> 0 unit salary now, only commission
-                        isPriorContractPaidThisMonth = true;
-                        eligibleUnitSalary = 0;
-                        eligibleCommission = fullCommission;
-                    } else if (createdInSelected) {
-                        // Created in selected month -> receives unit salary in selected month
-                        eligibleUnitSalary = fullUnitSalary;
-                        // Commission only received in selected month if customer ALSO paid in selected month
-                        if (paidInSelected) {
-                            eligibleCommission = fullCommission;
-                        } else {
-                            eligibleCommission = 0;
-                            if (isPaid && paymentPeriod && comparePeriodMMYYYY(paymentPeriod, selectedPeriod) > 0) {
-                                isPaidInFutureMonth = true;
-                            }
-                        }
-                    }
-                }
-
+// ... existing code ... -->
                 computedRows.push({
                     rec,
                     isBilled,
@@ -2539,9 +2508,11 @@
                     equipmentFee,
                     equipmentQty,
                     unitSalaryPct,
+                    configuredCommPct,
                     effectiveCommPct,
                     fullUnitSalary,
                     fullCommission,
+                    expectedCommission,
                     eligibleUnitSalary,
                     eligibleCommission,
                     isPriorContractPaidThisMonth,
@@ -2567,7 +2538,7 @@
                 tbody.innerHTML = computedRows.map((item, idx) => {
                     const {
                         rec, isBilled, isPaid, contractPeriod, fee, equipmentFee, equipmentQty, unitSalaryPct,
-                        effectiveCommPct, fullUnitSalary, fullCommission,
+                        configuredCommPct, effectiveCommPct, fullUnitSalary, fullCommission, expectedCommission,
                         eligibleUnitSalary, eligibleCommission, isPriorContractPaidThisMonth, isPaidInFutureMonth
                     } = item;
                     const hasInvoiceDate = Boolean(rec.invoiceDate && rec.invoiceDate.trim() !== '');
@@ -2598,7 +2569,12 @@
 
                     let commissionHtml = `<span class="font-bold text-emerald-800">${formatCurrency(eligibleCommission)}</span>`;
                     if (!isPaid) {
-                        commissionHtml = `<span class="text-[11px] opacity-60">0 ₫</span>`;
+                        commissionHtml = configuredCommPct > 0
+                            ? `<div class="flex flex-col items-end" title="Dự kiến ${formatCurrency(expectedCommission)} khi khách thanh toán">
+                                   <span class="text-[11px] font-bold opacity-75">0 ₫</span>
+                                   <span class="text-[10px] opacity-60">(${formatCurrency(expectedCommission)})</span>
+                               </div>`
+                            : `<span class="text-[11px] opacity-60">0 ₫</span>`;
                     } else if (isPaidInFutureMonth) {
                         commissionHtml = `
                             <div class="flex flex-col items-end">
@@ -2709,10 +2685,10 @@
                             </td>
 
                             <!-- % Hoa hồng (Chỉ cho nhập nếu đã thanh toán) -->
+                            <!-- % Hoa hồng (Cho phép nhập trước kể cả khi chưa thanh toán) -->
                             <td class="px-2.5 py-2 whitespace-nowrap border-r border-slate-300/60 text-center">
-                                <div class="inline-flex items-center gap-0.5" title="${isPaid ? 'Nhập % hoa hồng' : 'Khách chưa thanh toán: mặc định bằng 0%'}">
-                                    <input type="number" min="0" max="100" step="0.5" value="${effectiveCommPct}"
-                                        ${isPaid ? '' : 'disabled'}
+                                <div class="inline-flex items-center gap-0.5" title="${isPaid ? 'Nhập % hoa hồng' : 'Đã lưu % hoa hồng dự kiến — Tiền hoa hồng bằng 0 ₫ cho đến khi thanh toán'}">
+                                    <input type="number" min="0" max="100" step="0.5" value="${configuredCommPct}"
                                         onchange="inlineUpdateField('${rec.id}', 'commissionPct', this.value)"
                                         class="cell-input w-[54px] text-center font-bold">
                                     <span class="text-[11px] font-bold">%</span>
@@ -2848,11 +2824,6 @@
                 rec.invoiceNo = '';
             }
 
-            // Enforce rule: if paymentDate is cleared, reset commissionPct to 0
-            if (field === 'paymentDate' && !rec.paymentDate) {
-                rec.commissionPct = 0;
-            }
-
             populatePayrollPeriods();
             renderAll();
             scheduleAutoSave();
@@ -2910,10 +2881,6 @@
                     showToast('Ngày thanh toán không hợp lệ! Nhập dạng dd/mm/yyyy hoặc ddmmyyyy.', 'error');
                 }
                 payInput.classList.add('border-red-500');
-                commInput.value = 0;
-                commInput.disabled = true;
-                commInput.classList.add('bg-slate-100');
-                commInput.classList.remove('bg-white');
                 hint.textContent = "Định dạng ngày chưa đúng (VD: 05/11/2026 hoặc 05112026).";
                 return;
             }
@@ -2922,17 +2889,14 @@
             payInput.value = parsedIso ? formatDateVN(parsedIso) : '';
             if (payPicker) payPicker.value = parsedIso || '';
 
+            commInput.disabled = false;
+            commInput.classList.remove('bg-slate-100');
+            commInput.classList.add('bg-white');
+
             if (parsedIso) {
-                commInput.disabled = false;
-                commInput.classList.remove('bg-slate-100');
-                commInput.classList.add('bg-white');
-                hint.textContent = "Khách hàng đã thanh toán: cho phép nhập % hoa hồng.";
+                hint.textContent = "Khách hàng đã thanh toán: tiền hoa hồng sẽ được cộng vào lương.";
             } else {
-                commInput.value = 0;
-                commInput.disabled = true;
-                commInput.classList.add('bg-slate-100');
-                commInput.classList.remove('bg-white');
-                hint.textContent = "Chưa có ngày thanh toán: mặc định bằng 0%.";
+                hint.textContent = "Chưa thanh toán: vẫn lưu % hoa hồng, tiền hoa hồng tạm tính bằng 0 ₫.";
             }
         };
 
@@ -2980,7 +2944,7 @@
             document.getElementById('fInvoiceNo').value = rec.invoiceDate ? (rec.invoiceNo || '') : '';
             document.getElementById('fPaymentDate').value = formatDateVN(rec.paymentDate || '');
             document.getElementById('fUnitSalaryPct').value = rec.unitSalaryPct !== undefined ? rec.unitSalaryPct : 10;
-            document.getElementById('fCommissionPct').value = rec.paymentDate ? (rec.commissionPct || 0) : 0;
+            document.getElementById('fCommissionPct').value = rec.commissionPct || 0;
             document.getElementById('fNote').value = rec.note || '';
 
             onModalInvoiceDateChange(false);
@@ -3036,7 +3000,7 @@
                 invoiceNo: invoiceDate ? document.getElementById('fInvoiceNo').value.trim() : '',
                 paymentDate: paymentDate,
                 unitSalaryPct: Number(document.getElementById('fUnitSalaryPct').value) || 0,
-                commissionPct: paymentDate ? (Number(document.getElementById('fCommissionPct').value) || 0) : 0,
+                commissionPct: Number(document.getElementById('fCommissionPct').value) || 0,
                 note: document.getElementById('fNote').value.trim()
             };
 
@@ -3209,7 +3173,7 @@
                 const eqFee = Number(r.equipmentFee) || 0;
                 const eqQty = Number(r.equipmentQty) || 0;
                 const uPct = Number(r.unitSalaryPct) || 0;
-                const cPct = isPaid ? (Number(r.commissionPct) || 0) : 0;
+                const cPct = Number(r.commissionPct) || 0;
                 return {
                     'STT': i + 1,
                     'Ngày tạo HĐ': r.contractDate,
@@ -3230,7 +3194,7 @@
                     '% Lương đơn giá': uPct,
                     'Lương đơn giá': Math.round(fee * uPct / 100),
                     '% Hoa hồng': cPct,
-                    'Hoa hồng': Math.round(fee * cPct / 100),
+                    'Hoa hồng': isPaid ? Math.round(fee * cPct / 100) : 0,
                     'Ghi chú': r.note || ''
                 };
             });
@@ -3283,7 +3247,7 @@
                             invoiceNo: invDate ? String(row['Số hóa đơn'] || '').trim() : '',
                             paymentDate: payDate,
                             unitSalaryPct: Number(row['% Lương đơn giá']) || 10,
-                            commissionPct: payDate ? (Number(row['% Hoa hồng']) || 0) : 0,
+                            commissionPct: Number(row['% Hoa hồng']) || 0,
                             note: String(row['Ghi chú'] || '').trim()
                         };
                     });
