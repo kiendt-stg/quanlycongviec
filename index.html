@@ -355,11 +355,7 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Số điện thoại</label>
-                        <input type="text" id="fPhone" placeholder="VD: 0918xxxxxx" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
-                    </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Gói cước / Nội dung</label>
                         <input type="text" id="fPackage" placeholder="VD: CA-3 năm, HDDT 500 số..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
@@ -374,11 +370,12 @@
                 <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Ngày xuất hóa đơn</label>
-                        <input type="date" id="fInvoiceDate" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        <input type="date" id="fInvoiceDate" onchange="onModalInvoiceDateChange()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Số hóa đơn</label>
-                        <input type="text" id="fInvoiceNo" placeholder="VD: 0001245" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Số hóa đơn (Khi đã có ngày xuất HĐ)</label>
+                        <input type="text" id="fInvoiceNo" placeholder="VD: 0001245" disabled class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono bg-slate-100 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        <p id="fInvoiceHint" class="text-[11px] text-slate-500 mt-1">Chưa có ngày xuất HĐ: khóa nhập số hóa đơn.</p>
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Ngày thanh toán</label>
@@ -601,7 +598,7 @@
                         </div>
 
                         <div>
-                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tìm nhanh (Tên KH, MST, Số HĐ, SĐT)</label>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tìm nhanh (Tên KH, MST, Số HĐ, Gói cước)</label>
                             <input type="text" id="filterKeyword" oninput="renderAll()" placeholder="Nhập từ khóa tìm kiếm..."
                                 class="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
                         </div>
@@ -686,12 +683,10 @@
                         <tr>
                             <th class="sticky-col-stt px-3 py-3 font-bold text-center border-r border-slate-700 w-12">STT</th>
                             <th class="px-3 py-3 font-bold border-r border-slate-700">Ngày tạo HĐ</th>
-                            <th class="px-3 py-3 font-bold border-r border-slate-700 text-center">Kỳ lương (T/N)</th>
                             <th class="px-3 py-3 font-bold border-r border-slate-700">Trạng thái hồ sơ</th>
                             <th class="px-3 py-3 font-bold border-r border-slate-700">Loại dịch vụ</th>
                             <th class="px-3 py-3 font-bold border-r border-slate-700">MST / CCCD</th>
                             <th class="px-3 py-3 font-bold border-r border-slate-700 min-w-[200px]">Tên khách hàng</th>
-                            <th class="px-3 py-3 font-bold border-r border-slate-700">Số điện thoại</th>
                             <th class="px-3 py-3 font-bold border-r border-slate-700 min-w-[130px]">Gói cước</th>
                             <th class="px-3 py-3 font-bold border-r border-slate-700 text-right">Phí DV trước thuế</th>
                             <th class="px-3 py-3 font-bold border-r border-slate-700">Ngày xuất HĐ</th>
@@ -747,23 +742,44 @@
         let autoSaveTimer = null;
         let isSaving = false;
 
-        try {
-            let firebaseConfig = null;
-            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-                firebaseConfig = JSON.parse(__firebase_config);
-            } else if (MANUAL_FIREBASE_CONFIG.apiKey && MANUAL_FIREBASE_CONFIG.apiKey !== "DAN_API_KEY_CUA_BAN_VAO_DAY") {
-                firebaseConfig = MANUAL_FIREBASE_CONFIG;
-            }
+        // =========================================================================
+        // TỰ ĐỘNG ĐĂNG XUẤT SAU 2 GIỜ KHÔNG TƯƠNG TÁC (2 * 60 * 60 * 1000 ms)
+        // =========================================================================
+        const IDLE_TIMEOUT_MS = 2 * 60 * 60 * 1000;
+        let idleLogoutTimer = null;
 
-            if (firebaseConfig) {
-                const app = initializeApp(firebaseConfig);
-                db = getFirestore(app);
-                auth = getAuth(app);
-            }
-        } catch (err) {
-            console.warn("Firebase init fallback to local mode:", err);
+        function resetIdleTimer() {
+            if (!activeUsername) return;
+            localStorage.setItem('vnpt_worklog_last_activity_v3', String(Date.now()));
+            if (idleLogoutTimer) clearTimeout(idleLogoutTimer);
+            idleLogoutTimer = setTimeout(() => {
+                if (activeUsername) {
+                    handleLogout(true);
+                }
+            }, IDLE_TIMEOUT_MS);
         }
 
+        ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart', 'click'].forEach((evtName) => {
+            window.addEventListener(evtName, resetIdleTimer, { passive: true });
+        });
+
+        try {
+            const firebaseConfig = (typeof __firebase_config !== 'undefined' && __firebase_config)
+                ? JSON.parse(__firebase_config)
+                : MANUAL_FIREBASE_CONFIG;
+
+            if (firebaseConfig && firebaseConfig.apiKey && firebaseConfig.projectId) {
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+            }
+        } catch (err) {
+            console.warn("Firebase initialization skipped, running in local fallback mode:", err);
+        }
+
+        // =========================================================================
+        // 2. DEFAULT DATA & APPLICATION STATE
+        // =========================================================================
         const SESSION_STORAGE_KEY = 'vnpt_worklog_active_session_v3';
         const RECENT_ACCOUNTS_KEY = 'vnpt_worklog_recent_accounts_v3';
         const LOCAL_USERS_FALLBACK_KEY = 'vnpt_worklog_local_users_v3';
@@ -772,56 +788,37 @@
             "VNPT-CA (Chữ ký số)",
             "VNPT-Invoice (Hóa đơn điện tử)",
             "VNPT-BHXH",
-            "VNPT-Contract (Hợp đồng điện tử)",
-            "VNPT-POS / SmartCA",
-            "FiberVNN / Internet",
+            "VNPT-HKD (Hộ kinh doanh)",
+            "VNPT-SmartCA",
+            "Internet / FiberVNN",
+            "VNPT-Pharmacy / HIS",
             "Dịch vụ số khác"
         ];
 
-        // Sample records modeled after the Excel spreadsheet
         const SAMPLE_RECORDS = [
             {
-                id: "rec_101",
-                contractDate: "2026-10-05",
-                docStatus: "Đủ hồ sơ",
-                service: "VNPT-CA (Chữ ký số)",
-                taxId: "1801567890",
-                customerName: "Công ty TNHH Thương Mại Tây Đô",
-                phone: "0918234567",
-                packageName: "CA-OID 3 năm",
-                feePreTax: 1800000,
-                invoiceDate: "2026-10-06",
-                invoiceNo: "0001421",
-                paymentDate: "2026-10-12",
-                unitSalaryPct: 10,
-                commissionPct: 15,
-                note: "Đã hoàn tất"
-            },
-            {
-                id: "rec_102",
+                id: "rec_sample_1",
                 contractDate: "2026-10-18",
                 docStatus: "Đủ hồ sơ",
                 service: "VNPT-Invoice (Hóa đơn điện tử)",
                 taxId: "1801678912",
                 customerName: "Công ty CP Xây Dựng Cần Thơ",
-                phone: "0907888999",
                 packageName: "HDDT 1.000 số",
                 feePreTax: 1200000,
                 invoiceDate: "2026-10-20",
                 invoiceNo: "0001489",
-                paymentDate: "2026-11-04",
+                paymentDate: "2026-11-05",
                 unitSalaryPct: 10,
                 commissionPct: 12,
                 note: "Khách thanh toán sang tháng 11"
             },
             {
-                id: "rec_103",
+                id: "rec_sample_2",
                 contractDate: "2026-11-08",
                 docStatus: "Đủ hồ sơ",
                 service: "VNPT-BHXH",
                 taxId: "1801789456",
                 customerName: "Doanh Nghiệp Tư Nhân Minh Phát",
-                phone: "0939112233",
                 packageName: "IVAN 3 năm",
                 feePreTax: 1100000,
                 invoiceDate: "2026-11-09",
@@ -832,13 +829,12 @@
                 note: "Chờ khách chuyển khoản"
             },
             {
-                id: "rec_104",
+                id: "rec_sample_3",
                 contractDate: "2026-11-15",
                 docStatus: "Thiếu hồ sơ",
                 service: "VNPT-CA (Chữ ký số)",
                 taxId: "1801899111",
                 customerName: "Hộ Kinh Doanh Hoàng Gia",
-                phone: "0945667788",
                 packageName: "SmartCA 12 tháng",
                 feePreTax: 650000,
                 invoiceDate: "",
@@ -856,53 +852,48 @@
             googleClientId: ""
         };
 
-        // =========================================================================
-        // 2. UI HELPERS: TOASTS, MODALS, FORMATTING
-        // =========================================================================
-        window.showToast = function(message, type = 'info') {
+        function showToast(message, type = 'info') {
             const container = document.getElementById('toastContainer');
             if (!container) return;
-
-            const styles = {
+            const toast = document.createElement('div');
+            const colors = {
                 success: 'bg-emerald-600 text-white border-emerald-700',
                 error: 'bg-red-600 text-white border-red-700',
-                warning: 'bg-amber-500 text-white border-amber-600',
+                warning: 'bg-amber-500 text-slate-950 border-amber-600',
                 info: 'bg-slate-800 text-white border-slate-900'
             };
-
-            const toast = document.createElement('div');
-            toast.className = `toast-item pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-xs font-semibold flex items-center justify-between gap-3 ${styles[type] || styles.info}`;
-            toast.innerHTML = `
-                <span>${message}</span>
-                <button type="button" class="opacity-75 hover:opacity-100 text-white font-bold" onclick="this.parentElement.remove()">✕</button>
-            `;
+            toast.className = `toast-item pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-xs font-semibold flex items-center justify-between gap-2 ${colors[type] || colors.info}`;
+            toast.innerHTML = `<span>${message}</span>`;
             container.appendChild(toast);
             setTimeout(() => {
-                if (toast.parentElement) toast.remove();
-            }, 4000);
-        };
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.25s ease';
+                setTimeout(() => toast.remove(), 260);
+            }, 3400);
+        }
 
-        window.showConfirmDialog = function(title, message) {
+        function showConfirmDialog(title, message) {
             return new Promise((resolve) => {
                 const modal = document.getElementById('confirmModal');
                 document.getElementById('confirmTitle').textContent = title;
                 document.getElementById('confirmMessage').textContent = message;
                 modal.classList.remove('hidden');
 
-                const okBtn = document.getElementById('confirmOkBtn');
-                const cancelBtn = document.getElementById('confirmCancelBtn');
-
                 const cleanup = (result) => {
                     modal.classList.add('hidden');
-                    okBtn.onclick = null;
-                    cancelBtn.onclick = null;
+                    okBtn.removeEventListener('click', onOk);
+                    cancelBtn.removeEventListener('click', onCancel);
                     resolve(result);
                 };
+                const onOk = () => cleanup(true);
+                const onCancel = () => cleanup(false);
 
-                okBtn.onclick = () => cleanup(true);
-                cancelBtn.onclick = () => cleanup(false);
+                const okBtn = document.getElementById('confirmOkBtn');
+                const cancelBtn = document.getElementById('confirmCancelBtn');
+                okBtn.addEventListener('click', onOk);
+                cancelBtn.addEventListener('click', onCancel);
             });
-        };
+        }
 
         window.openModal = function(id) {
             const el = document.getElementById(id);
@@ -1291,7 +1282,7 @@
             document.getElementById('userDisplayId').textContent = `@${activeUsername}`;
             document.getElementById('googleClientIdInput').value = appState.googleClientId;
             document.getElementById('authScreen').classList.add('hidden');
-
+            resetIdleTimer();
             if (db) {
                 const userDocRef = getUserAccountDocRef(activeUsername);
                 if (unsubscribeSnapshot) unsubscribeSnapshot();
@@ -1363,11 +1354,10 @@
                 const nowStr = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
                 updateSaveBadge('saved', `Đã lưu đám mây • ${nowStr}`);
             } catch (err) {
-                console.error("Cloud save failed:", err);
-                updateSaveBadge('error', 'Lỗi quyền Cloud (Kiểm tra Rules)');
-                showToast('Chưa ghi được lên Cloud: Hãy mở Firestore → tab Rules → đặt allow read, write: if true; và bấm Publish.', 'warning');
+                console.error("Cloud save error:", err);
+                updateSaveBadge('error', 'Lỗi đồng bộ Cloud (Đã lưu cục bộ)');
             } finally {
-                setTimeout(() => { isSaving = false; }, 250);
+                isSaving = false;
             }
         }
 
@@ -1378,25 +1368,41 @@
             }
         });
 
-        window.handleLogout = function() {
+        window.handleLogout = function(isAutoTimeout = false) {
+            if (idleLogoutTimer) {
+                clearTimeout(idleLogoutTimer);
+                idleLogoutTimer = null;
+            }
             if (autoSaveTimer) {
                 clearTimeout(autoSaveTimer);
                 saveDataToCloud(true);
             }
             if (unsubscribeSnapshot) unsubscribeSnapshot();
             localStorage.removeItem(SESSION_STORAGE_KEY);
+            localStorage.removeItem('vnpt_worklog_last_activity_v3');
             activeUsername = '';
             activeProfileName = '';
             document.getElementById('loginPassword').value = '';
             renderRecentAccounts();
             switchAuthTab('login');
             document.getElementById('authScreen').classList.remove('hidden');
-            showToast('Đã đăng xuất. Bạn có thể đổi tài khoản hoặc đăng ký mới.', 'info');
+            if (isAutoTimeout) {
+                showToast('Hệ thống đã tự động đăng xuất do không có tương tác trong 2 giờ.', 'warning');
+            } else {
+                showToast('Đã đăng xuất. Bạn có thể đổi tài khoản hoặc đăng ký mới.', 'info');
+            }
         };
 
         async function restoreSessionOnBoot() {
             renderRecentAccounts();
             try {
+                const lastAct = Number(localStorage.getItem('vnpt_worklog_last_activity_v3') || '0');
+                if (lastAct > 0 && (Date.now() - lastAct) >= IDLE_TIMEOUT_MS) {
+                    localStorage.removeItem(SESSION_STORAGE_KEY);
+                    localStorage.removeItem('vnpt_worklog_last_activity_v3');
+                    showToast('Phiên làm việc trước đã hết hạn sau 2 giờ không tương tác. Vui lòng đăng nhập lại.', 'warning');
+                    return;
+                }
                 const savedSession = JSON.parse(localStorage.getItem(SESSION_STORAGE_KEY) || 'null');
                 if (savedSession && savedSession.username) {
                     currentUser = await authenticateFirebase();
@@ -1580,7 +1586,8 @@
             const computedRows = [];
 
             appState.records.forEach((rec) => {
-                const isBilled = Boolean((rec.invoiceDate && rec.invoiceDate.trim() !== '') || (rec.invoiceNo && rec.invoiceNo.trim() !== ''));
+                const hasInvoiceDate = Boolean(rec.invoiceDate && rec.invoiceDate.trim() !== '');
+                const isBilled = hasInvoiceDate;
                 const isPaid = Boolean(rec.paymentDate && rec.paymentDate.trim() !== '');
 
                 const contractPeriod = getMonthYearFromDate(rec.contractDate);
@@ -1588,7 +1595,7 @@
 
                 // Standard search filters
                 if (keyword) {
-                    const hay = `${rec.customerName} ${rec.taxId} ${rec.invoiceNo} ${rec.phone} ${rec.packageName} ${rec.service}`.toLowerCase();
+                    const hay = `${rec.customerName} ${rec.taxId} ${rec.invoiceNo} ${rec.packageName} ${rec.service}`.toLowerCase();
                     if (!hay.includes(keyword)) return;
                 }
                 if (serviceFilter !== 'ALL' && rec.service !== serviceFilter) return;
@@ -1664,7 +1671,7 @@
             if (computedRows.length === 0) {
                 tbody.innerHTML = `
                     <tr>
-                        <td colspan="19" class="py-12 text-center text-slate-500">
+                        <td colspan="17" class="py-12 text-center text-slate-500">
                             <div class="flex flex-col items-center justify-center gap-2">
                                 <i data-lucide="inbox" class="w-8 h-8 text-slate-400"></i>
                                 <p class="text-sm font-semibold">Không tìm thấy công việc / hợp đồng nào phù hợp với điều kiện lọc.</p>
@@ -1680,7 +1687,7 @@
                         effectiveCommPct, fullUnitSalary, fullCommission,
                         eligibleUnitSalary, eligibleCommission, isPriorContractPaidThisMonth, isPaidInFutureMonth
                     } = item;
-
+                    const hasInvoiceDate = Boolean(rec.invoiceDate && rec.invoiceDate.trim() !== '');
                     // Row color class per business rules
                     let rowColorClass = '';
                     if (!isBilled && !isPaid) rowColorClass = 'row-unbilled-unpaid';
@@ -1714,9 +1721,6 @@
                         <tr class="data-row ${rowColorClass} transition-colors">
                             <td class="sticky-col-stt px-3 py-2.5 text-center font-bold border-r border-slate-300/60">${idx + 1}</td>
                             <td class="px-3 py-2.5 whitespace-nowrap border-r border-slate-300/60 font-medium">${formatDateVN(rec.contractDate)}</td>
-                            <td class="px-3 py-2.5 whitespace-nowrap border-r border-slate-300/60 text-center">
-                                <span class="px-2 py-0.5 rounded-md bg-white/70 border border-slate-300/70 font-mono font-bold text-[11px]">${contractPeriod || '-'}</span>
-                            </td>
                             <td class="px-2.5 py-2 whitespace-nowrap border-r border-slate-300/60">
                                 <select onchange="inlineUpdateField('${rec.id}', 'docStatus', this.value)" class="cell-input">
                                     <option value="Đủ hồ sơ" ${rec.docStatus === 'Đủ hồ sơ' ? 'selected' : ''}>Đủ hồ sơ</option>
@@ -1731,7 +1735,6 @@
                                 <div>${rec.customerName || ''}</div>
                                 ${rec.note ? `<div class="text-[11px] font-normal opacity-80 italic mt-0.5">${rec.note}</div>` : ''}
                             </td>
-                            <td class="px-3 py-2.5 whitespace-nowrap border-r border-slate-300/60 font-mono">${rec.phone || ''}</td>
                             <td class="px-3 py-2.5 whitespace-nowrap border-r border-slate-300/60">${rec.packageName || ''}</td>
                             <td class="px-3 py-2.5 whitespace-nowrap border-r border-slate-300/60 text-right font-extrabold">${formatCurrency(fee)}</td>
 
@@ -1742,9 +1745,11 @@
                                     class="cell-input w-[122px]">
                             </td>
 
-                            <!-- Số hóa đơn -->
-                            <td class="px-2.5 py-2 whitespace-nowrap border-r border-slate-300/60">
-                                <input type="text" value="${rec.invoiceNo || ''}" placeholder="Số HĐ..."
+                            <!-- Số hóa đơn (Chỉ được nhập khi có Ngày xuất hóa đơn) -->
+                            <td class="px-2.5 py-2 whitespace-nowrap border-r border-slate-300/60" title="${hasInvoiceDate ? 'Nhập số hóa đơn' : 'Vui lòng nhập Ngày xuất hóa đơn trước'}">
+                                <input type="text" value="${hasInvoiceDate ? (rec.invoiceNo || '') : ''}"
+                                    placeholder="${hasInvoiceDate ? 'Số HĐ...' : 'Khóa'}"
+                                    ${hasInvoiceDate ? '' : 'disabled'}
                                     onchange="inlineUpdateField('${rec.id}', 'invoiceNo', this.value)"
                                     class="cell-input w-[96px] font-mono">
                             </td>
@@ -1868,7 +1873,7 @@
             if (tfoot) {
                 tfoot.innerHTML = `
                     <tr>
-                        <td colspan="9" class="px-3 py-3 text-right uppercase tracking-wider text-slate-300 border-r border-slate-700">
+                        <td colspan="7" class="px-3 py-3 text-right uppercase tracking-wider text-slate-300 border-r border-slate-700">
                             Tổng cộng ${selectedPeriod !== 'ALL' ? `Kỳ lương ${selectedPeriod}` : 'tất cả dữ liệu'} (${computedRows.length} HĐ):
                         </td>
                         <td class="px-3 py-3 text-right text-sky-300 border-r border-slate-700 whitespace-nowrap">${formatCurrency(totalRevenue)}</td>
@@ -1891,10 +1896,22 @@
             const rec = appState.records.find(r => r.id === id);
             if (!rec) return;
 
+            if (field === 'invoiceNo' && (!rec.invoiceDate || rec.invoiceDate.trim() === '')) {
+                rec.invoiceNo = '';
+                showToast('Vui lòng nhập Ngày xuất hóa đơn trước khi nhập Số hóa đơn.', 'warning');
+                renderAll();
+                return;
+            }
+
             if (field === 'unitSalaryPct' || field === 'commissionPct') {
                 rec[field] = Math.max(0, Number(rawVal) || 0);
             } else {
                 rec[field] = String(rawVal || '').trim();
+            }
+
+            // Enforce rule: if invoiceDate is cleared, clear invoiceNo
+            if (field === 'invoiceDate' && !rec.invoiceDate) {
+                rec.invoiceNo = '';
             }
 
             // Enforce rule: if paymentDate is cleared, reset commissionPct to 0
@@ -1910,6 +1927,24 @@
         // =========================================================================
         // 6. ADD / EDIT / DELETE MODAL HANDLERS
         // =========================================================================
+        window.onModalInvoiceDateChange = function() {
+            const invDate = document.getElementById('fInvoiceDate').value;
+            const invNoInput = document.getElementById('fInvoiceNo');
+            const hint = document.getElementById('fInvoiceHint');
+            if (invDate) {
+                invNoInput.disabled = false;
+                invNoInput.classList.remove('bg-slate-100');
+                invNoInput.classList.add('bg-white');
+                hint.textContent = "Đã có ngày xuất HĐ: cho phép nhập số hóa đơn.";
+            } else {
+                invNoInput.value = '';
+                invNoInput.disabled = true;
+                invNoInput.classList.add('bg-slate-100');
+                invNoInput.classList.remove('bg-white');
+                hint.textContent = "Chưa có ngày xuất HĐ: khóa nhập số hóa đơn.";
+            }
+        };
+
         window.onModalPaymentDateChange = function() {
             const payDate = document.getElementById('fPaymentDate').value;
             const commInput = document.getElementById('fCommissionPct');
@@ -1937,6 +1972,7 @@
             document.getElementById('fContractDate').value = today;
             document.getElementById('fUnitSalaryPct').value = 10;
             document.getElementById('fCommissionPct').value = 0;
+            onModalInvoiceDateChange();
             onModalPaymentDateChange();
             openModal('recordModal');
         };
@@ -1952,16 +1988,16 @@
             document.getElementById('fDocStatus').value = rec.docStatus || 'Đủ hồ sơ';
             document.getElementById('fTaxId').value = rec.taxId || '';
             document.getElementById('fCustomerName').value = rec.customerName || '';
-            document.getElementById('fPhone').value = rec.phone || '';
             document.getElementById('fPackage').value = rec.packageName || '';
             document.getElementById('fFeePreTax').value = rec.feePreTax || 0;
             document.getElementById('fInvoiceDate').value = rec.invoiceDate || '';
-            document.getElementById('fInvoiceNo').value = rec.invoiceNo || '';
+            document.getElementById('fInvoiceNo').value = rec.invoiceDate ? (rec.invoiceNo || '') : '';
             document.getElementById('fPaymentDate').value = rec.paymentDate || '';
             document.getElementById('fUnitSalaryPct').value = rec.unitSalaryPct !== undefined ? rec.unitSalaryPct : 10;
             document.getElementById('fCommissionPct').value = rec.paymentDate ? (rec.commissionPct || 0) : 0;
             document.getElementById('fNote').value = rec.note || '';
 
+            onModalInvoiceDateChange();
             onModalPaymentDateChange();
             openModal('recordModal');
         };
@@ -1969,6 +2005,7 @@
         document.getElementById('recordForm').addEventListener('submit', (e) => {
             e.preventDefault();
             const editId = document.getElementById('editRecordId').value;
+            const invoiceDate = document.getElementById('fInvoiceDate').value;
             const paymentDate = document.getElementById('fPaymentDate').value;
 
             const recordPayload = {
@@ -1978,11 +2015,10 @@
                 docStatus: document.getElementById('fDocStatus').value,
                 taxId: document.getElementById('fTaxId').value.trim(),
                 customerName: document.getElementById('fCustomerName').value.trim(),
-                phone: document.getElementById('fPhone').value.trim(),
                 packageName: document.getElementById('fPackage').value.trim(),
                 feePreTax: Number(document.getElementById('fFeePreTax').value) || 0,
-                invoiceDate: document.getElementById('fInvoiceDate').value,
-                invoiceNo: document.getElementById('fInvoiceNo').value.trim(),
+                invoiceDate: invoiceDate,
+                invoiceNo: invoiceDate ? document.getElementById('fInvoiceNo').value.trim() : '',
                 paymentDate: paymentDate,
                 unitSalaryPct: Number(document.getElementById('fUnitSalaryPct').value) || 0,
                 commissionPct: paymentDate ? (Number(document.getElementById('fCommissionPct').value) || 0) : 0,
@@ -2037,16 +2073,14 @@
                 return {
                     'STT': i + 1,
                     'Ngày tạo HĐ': r.contractDate,
-                    'Kỳ lương': getMonthYearFromDate(r.contractDate),
                     'Trạng thái hồ sơ': r.docStatus,
                     'Loại dịch vụ': r.service,
                     'MST / CCCD': r.taxId,
                     'Tên khách hàng': r.customerName,
-                    'Số điện thoại': r.phone,
                     'Gói cước': r.packageName,
                     'Phí DV trước thuế': fee,
                     'Ngày xuất HĐ': r.invoiceDate || '',
-                    'Số hóa đơn': r.invoiceNo || '',
+                    'Số hóa đơn': r.invoiceDate ? (r.invoiceNo || '') : '',
                     'Ngày thanh toán': r.paymentDate || '',
                     'Trạng thái thanh toán': isPaid ? 'Đã thanh toán' : 'Chưa thanh toán',
                     '% Lương đơn giá': uPct,
@@ -2083,6 +2117,7 @@
                     }
 
                     const imported = jsonRows.map((row, idx) => {
+                        const invDate = String(row['Ngày xuất HĐ'] || '').trim();
                         const payDate = String(row['Ngày thanh toán'] || '').trim();
                         return {
                             id: `imp_${Date.now()}_${idx}`,
@@ -2091,11 +2126,10 @@
                             service: String(row['Loại dịch vụ'] || DEFAULT_SERVICES[0]).trim(),
                             taxId: String(row['MST / CCCD'] || '').trim(),
                             customerName: String(row['Tên khách hàng'] || 'Khách hàng mới').trim(),
-                            phone: String(row['Số điện thoại'] || '').trim(),
                             packageName: String(row['Gói cước'] || '').trim(),
                             feePreTax: Number(row['Phí DV trước thuế']) || 0,
-                            invoiceDate: String(row['Ngày xuất HĐ'] || '').trim(),
-                            invoiceNo: String(row['Số hóa đơn'] || '').trim(),
+                            invoiceDate: invDate,
+                            invoiceNo: invDate ? String(row['Số hóa đơn'] || '').trim() : '',
                             paymentDate: payDate,
                             unitSalaryPct: Number(row['% Lương đơn giá']) || 10,
                             commissionPct: payDate ? (Number(row['% Hoa hồng']) || 0) : 0,
