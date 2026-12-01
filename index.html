@@ -331,47 +331,59 @@
                     </div>
                     <div>
                         <div class="flex items-center justify-between mb-1">
-                            <label class="text-xs font-semibold text-slate-700">Loại dịch vụ (Chọn nhiều) <span class="text-red-500">*</span></label>
-                            <button type="button" onclick="promptAddCustomOption('service')" class="inline-flex items-center gap-0.5 text-[11px] font-bold text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-2 py-0.5 rounded-md transition cursor-pointer">
-                                <i data-lucide="plus" class="w-3 h-3"></i>
-                                <span>Thêm DV</span>
+                            <label class="block text-xs font-semibold text-slate-700">Loại dịch vụ (Chọn nhiều) <span class="text-red-500">*</span></label>
+                            <button type="button" onclick="promptAddCustomOption('service')" class="text-[11px] font-bold text-blue-600 hover:underline flex items-center gap-0.5 cursor-pointer">
+                                <i data-lucide="plus" class="w-3 h-3"></i><span>Thêm DV</span>
                             </button>
                         </div>
                         <div class="relative" id="modalMultiServiceWrapper">
-                            <button type="button" id="modalMultiServiceBtn" onclick="toggleModalMultiServiceDropdown()"
-                                class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white text-left flex items-center justify-between gap-2 focus:ring-2 focus:ring-blue-500 focus:outline-none">
-                                <span id="modalMultiServiceLabel" class="truncate text-slate-700 font-medium">Chọn loại dịch vụ...</span>
-                                <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                            <button type="button" onclick="toggleModalMultiServiceDropdown()"
+                                class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white text-left flex items-center justify-between gap-2 focus:ring-2 focus:ring-blue-500 focus:outline-none cursor-pointer">
+                                <span id="modalMultiServiceLabel" class="truncate text-slate-800 font-bold">Chọn dịch vụ...</span>
+                                <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-500 shrink-0"></i>
                             </button>
-                            <div id="modalMultiServiceDropdown" class="hidden absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-xl p-2 z-50 max-h-48 overflow-y-auto space-y-1">
+                            <div id="modalMultiServiceDropdown" class="hidden absolute left-0 right-0 mt-1 max-h-52 overflow-y-auto bg-white rounded-xl shadow-xl border border-slate-200 p-1.5 z-50 space-y-0.5">
                                 <!-- Checkboxes rendered dynamically -->
                             </div>
                         </div>
                     </div>
                     <div>
                         <div class="flex items-center justify-between mb-1">
-                            <label class="text-xs font-semibold text-slate-700">Trạng thái hồ sơ</label>
-                            <button type="button" onclick="promptAddCustomOption('docStatus')" class="inline-flex items-center gap-0.5 text-[11px] font-bold text-emerald-700 hover:text-emerald-900 bg-emerald-50 hover:bg-emerald-100 px-2 py-0.5 rounded-md transition cursor-pointer">
-                                <i data-lucide="plus" class="w-3 h-3"></i>
-                                <span>Thêm TT</span>
+                            <label class="block text-xs font-semibold text-slate-700">Trạng thái hồ sơ</label>
+                            <button type="button" onclick="promptAddCustomOption('docStatus')" class="text-[11px] font-bold text-indigo-600 hover:underline flex items-center gap-0.5 cursor-pointer">
+                                <i data-lucide="plus" class="w-3 h-3"></i><span>Thêm TT</span>
                             </button>
                         </div>
-                        <select id="fDocStatus" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none"></select>
+                        <select id="fDocStatus" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                            <option value="Đủ hồ sơ">Đủ hồ sơ</option>
+                            <option value="Thiếu hồ sơ">Thiếu hồ sơ</option>
+                            <option value="Chờ ký số">Chờ ký số</option>
+                            <option value="Đã bàn giao">Đã bàn giao</option>
+                        </select>
                     </div>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">MST / Số CCCD <span class="text-red-500">*</span></label>
-                        <input type="text" id="fTaxId" required placeholder="VD: 1801234567" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Mã thanh toán <span class="text-red-500">*</span></label>
+                        <input type="text" id="fPaymentCode" required placeholder="VD: STG-LD/00287976" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono focus:ring-2 focus:ring-blue-500 focus:outline-none">
                     </div>
-                    <div class="sm:col-span-2">
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Tên khách hàng / Đơn vị <span class="text-red-500">*</span></label>
-                        <input type="text" id="fCustomerName" required placeholder="Nhập đầy đủ tên công ty hoặc cá nhân" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Mã thuê bao <span class="text-red-500">*</span></label>
+                        <input type="text" id="fSubscriberCode" required placeholder="VD: edu001orl" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">MST / Số CCCD (Tùy chọn)</label>
+                        <input type="text" id="fTaxId" placeholder="VD: 1801234567" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono focus:ring-2 focus:ring-blue-500 focus:outline-none">
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Tên khách hàng / Đơn vị <span class="text-red-500">*</span></label>
+                    <input type="text" id="fCustomerName" required placeholder="Nhập đầy đủ tên công ty hoặc cá nhân" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Gói cước / Nội dung</label>
                         <input type="text" id="fPackage" placeholder="VD: CA-3 năm, HDDT 500 số..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
@@ -379,6 +391,14 @@
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Phí DV trước thuế (VNĐ) <span class="text-red-500">*</span></label>
                         <input type="number" id="fFeePreTax" required min="0" step="1000" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold text-blue-700 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Phí thiết bị (VNĐ)</label>
+                        <input type="number" id="fEquipmentFee" min="0" step="1000" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold text-purple-700 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Số lượng thiết bị</label>
+                        <input type="number" id="fEquipmentQty" min="0" step="1" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-800 focus:ring-2 focus:ring-blue-500 focus:outline-none">
                     </div>
                 </div>
 
@@ -429,6 +449,43 @@
     </div>
 
     <!-- ===================================================================== -->
+    <!-- ADD / EDIT / DELETE CUSTOM SERVICE OR DOC STATUS MODAL                -->
+    <!-- ===================================================================== -->
+    <div id="customOptionModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[80] flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-200">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                        <i data-lucide="list-plus" class="w-4 h-4"></i>
+                    </div>
+                    <h3 id="customOptionModalTitle" class="text-sm font-bold text-slate-900">Quản Lý Danh Mục</h3>
+                </div>
+                <button type="button" onclick="closeModal('customOptionModal')" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <form id="customOptionForm" class="mt-4 space-y-3">
+                <input type="hidden" id="customOptionType">
+                <div>
+                    <label id="customOptionInputLabel" class="block text-xs font-semibold text-slate-700 mb-1">Nhập tên mục mới</label>
+                    <div class="flex items-center gap-2">
+                        <input type="text" id="customOptionInputValue" required placeholder="Nhập nội dung..."
+                            class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        <button type="submit" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-sm shrink-0 cursor-pointer">Thêm</button>
+                    </div>
+                </div>
+                <div class="pt-2 border-t border-slate-100">
+                    <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Danh sách hiện có (Sửa hoặc xóa mục thừa):</div>
+                    <div id="customOptionExistingList" class="max-h-52 overflow-y-auto space-y-1.5 pr-1"></div>
+                </div>
+                <div class="flex justify-end pt-2 border-t border-slate-100">
+                    <button type="button" onclick="closeModal('customOptionModal')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">Đóng</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
     <!-- TOP APPLICATION HEADER                                                -->
     <!-- ===================================================================== -->
     <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
@@ -452,6 +509,12 @@
 
             <!-- Right User & Quick Actions -->
             <div class="flex items-center gap-2 flex-wrap">
+                <!-- Debt Status Menu Button -->
+                <button type="button" onclick="openDebtStatusModal()" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-2xs" title="Xem thống kê tình hình công nợ & doanh thu trong tháng">
+                    <i data-lucide="pie-chart" class="w-3.5 h-3.5 text-amber-600"></i>
+                    <span>Tình hình công nợ</span>
+                </button>
+
                 <!-- Export / Import Excel -->
                 <label class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer transition flex items-center gap-1.5" title="Nhập dữ liệu từ file Excel (.xlsx)">
                     <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-emerald-600"></i>
@@ -612,7 +675,7 @@
                         </div>
 
                         <div>
-                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tìm nhanh (Tên KH, MST, Số HĐ, Gói cước)</label>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tìm nhanh (Mã TT, Mã TB, Tên KH, MST, Số HĐ)</label>
                             <input type="text" id="filterKeyword" oninput="renderAll()" placeholder="Nhập từ khóa tìm kiếm..."
                                 class="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
                         </div>
@@ -694,11 +757,15 @@
                             <th class="sticky-col-stt px-3 py-3 font-bold text-center border-r border-slate-700 w-12">STT</th>
                             <th class="px-3 py-3 font-bold border-r border-slate-700">Ngày tạo HĐ</th>
                             <th class="px-3 py-3 font-bold border-r border-slate-700">Trạng thái hồ sơ</th>
+                            <th class="px-3 py-3 font-bold border-r border-slate-700">Mã thanh toán</th>
+                            <th class="px-3 py-3 font-bold border-r border-slate-700">Mã thuê bao</th>
                             <th class="px-3 py-3 font-bold border-r border-slate-700 min-w-[190px]">Loại dịch vụ</th>
                             <th class="px-3 py-3 font-bold border-r border-slate-700">MST / CCCD</th>
                             <th class="px-3 py-3 font-bold border-r border-slate-700 min-w-[200px]">Tên khách hàng</th>
                             <th class="px-3 py-3 font-bold border-r border-slate-700 min-w-[130px]">Gói cước</th>
                             <th class="px-3 py-3 font-bold border-r border-slate-700 text-right">Phí DV trước thuế</th>
+                            <th class="px-3 py-3 font-bold border-r border-slate-700 text-right">Phí thiết bị</th>
+                            <th class="px-3 py-3 font-bold border-r border-slate-700 text-center">SL thiết bị</th>
                             <th class="px-3 py-3 font-bold border-r border-slate-700">Ngày xuất HĐ</th>
                             <th class="px-3 py-3 font-bold border-r border-slate-700">Số hóa đơn</th>
                             <th class="px-3 py-3 font-bold border-r border-slate-700">Ngày thanh toán</th>
@@ -721,39 +788,79 @@
         </section>
     </main>
 
-    <!-- Custom Prompt Modal (Replaces window.prompt for adding/managing Service / Doc Status) -->
-    <div id="customOptionModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[95] flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-5 border border-slate-200">
-            <div class="flex items-center justify-between pb-2.5 border-b border-slate-100">
-                <h3 id="customOptionModalTitle" class="text-sm font-extrabold text-slate-900">Quản lý danh mục</h3>
-                <button type="button" onclick="closeModal('customOptionModal')" class="p-1 rounded-lg text-slate-400 hover:text-slate-700">
-                    <i data-lucide="x" class="w-4 h-4"></i>
-                </button>
-            </div>
-            <form id="customOptionForm" class="mt-3.5 space-y-3">
-                <input type="hidden" id="customOptionType">
-                <div>
-                    <label id="customOptionInputLabel" class="block text-xs font-semibold text-slate-700 mb-1">Tên mục mới</label>
-                    <div class="flex items-center gap-2">
-                        <input type="text" id="customOptionInputValue" required placeholder="Nhập tên..."
-                            class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
-                        <button type="submit" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-sm shrink-0 cursor-pointer">+ Thêm</button>
+    <!-- ===================================================================== -->
+    <!-- DEBT STATUS & MONTHLY REVENUE SUMMARY MODAL (TÌNH HÌNH CÔNG NỢ)       -->
+    <!-- ===================================================================== -->
+    <div id="debtStatusModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[90] flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-3xl w-full p-6 border border-slate-200 my-auto">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-slate-100">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                        <i data-lucide="pie-chart" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-extrabold text-slate-900">Báo Cáo Tình Hình Công Nợ & Doanh Thu Tháng</h3>
+                        <p class="text-xs text-slate-500">Tổng hợp tự động doanh thu dịch vụ, thiết bị, số lượng thiết bị và tiến độ thu nợ</p>
                     </div>
                 </div>
-            </form>
-
-            <!-- Existing Catalog Items with Edit & Delete Buttons -->
-            <div class="mt-4 pt-3 border-t border-slate-100">
-                <div class="flex items-center justify-between mb-2">
-                    <span id="customOptionListTitle" class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Danh sách hiện có (Nhấn bút chì để sửa, thùng rác để xóa)</span>
-                </div>
-                <div id="customOptionExistingList" class="max-h-52 overflow-y-auto space-y-1.5 pr-1">
-                    <!-- Rendered dynamically -->
+                <div class="flex items-center gap-2">
+                    <select id="debtMonthFilter" onchange="renderDebtStatusModal()"
+                        class="px-3 py-1.5 rounded-xl border border-amber-300 bg-amber-50 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                        <option value="ALL">Tất cả các tháng</option>
+                    </select>
+                    <button type="button" onclick="closeModal('debtStatusModal')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
                 </div>
             </div>
 
-            <div class="flex items-center justify-end pt-3 mt-3 border-t border-slate-100">
-                <button type="button" onclick="closeModal('customOptionModal')" class="px-4 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-900 text-white cursor-pointer">Đóng</button>
+            <!-- 4 Main Revenue & Equipment Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-4">
+                <div class="p-3.5 rounded-2xl bg-blue-50/80 border border-blue-200">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-blue-700">Doanh thu trước thuế</div>
+                    <div id="debtRevPreTax" class="text-base sm:text-lg font-extrabold text-slate-900 mt-1">0 ₫</div>
+                    <div class="text-[11px] text-slate-500 mt-0.5">Tổng phí DV chưa VAT</div>
+                </div>
+
+                <div class="p-3.5 rounded-2xl bg-indigo-50/80 border border-indigo-200">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-indigo-700">Doanh thu sau thuế</div>
+                    <div id="debtRevAfterTax" class="text-base sm:text-lg font-extrabold text-indigo-700 mt-1">0 ₫</div>
+                    <div class="text-[11px] text-slate-500 mt-0.5">Đã bao gồm VAT 8% (DV + TB)</div>
+                </div>
+
+                <div class="p-3.5 rounded-2xl bg-purple-50/80 border border-purple-200">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-purple-700">Doanh thu thiết bị</div>
+                    <div id="debtEquipmentRev" class="text-base sm:text-lg font-extrabold text-purple-700 mt-1">0 ₫</div>
+                    <div id="debtEquipmentRevAfterTax" class="text-[11px] text-slate-500 mt-0.5">Sau thuế (8%): 0 ₫</div>
+                </div>
+
+                <div class="p-3.5 rounded-2xl bg-emerald-50/80 border border-emerald-200">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Số lượng thiết bị</div>
+                    <div id="debtEquipmentQty" class="text-base sm:text-lg font-extrabold text-emerald-700 mt-1">0 thiết bị</div>
+                    <div id="debtContractCount" class="text-[11px] text-slate-500 mt-0.5">Trên tổng 0 hợp đồng</div>
+                </div>
+            </div>
+
+            <!-- Detailed Debt Collection Table -->
+            <div class="mt-4 rounded-2xl border border-slate-200 overflow-hidden">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead class="bg-slate-800 text-white">
+                        <tr>
+                            <th class="px-3.5 py-2.5 font-bold">Chỉ tiêu theo dõi công nợ</th>
+                            <th class="px-3.5 py-2.5 font-bold text-right">Giá trị (Trước thuế)</th>
+                            <th class="px-3.5 py-2.5 font-bold text-right">Giá trị (Sau thuế 8%)</th>
+                            <th class="px-3.5 py-2.5 font-bold text-center">Số lượng HĐ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="debtBreakdownTableBody" class="divide-y divide-slate-200 bg-white">
+                        <!-- Rendered dynamically -->
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="flex items-center justify-between pt-4 mt-4 border-t border-slate-100">
+                <span class="text-[11px] text-slate-500">* Số liệu được tính tự động theo kỳ hợp đồng và trạng thái xuất hóa đơn / thanh toán.</span>
+                <button type="button" onclick="closeModal('debtStatusModal')" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold cursor-pointer">Đóng báo cáo</button>
             </div>
         </div>
     </div>
@@ -853,12 +960,16 @@
                 id: "rec_sample_1",
                 contractDate: "2026-10-18",
                 docStatus: "Đủ hồ sơ",
+                paymentCode: "STG-LD/00287976",
+                subscriberCode: "cto0116000027131",
                 services: ["VNPT-Invoice (Hóa đơn điện tử)"],
                 service: "VNPT-Invoice (Hóa đơn điện tử)",
                 taxId: "1801678912",
                 customerName: "Công ty CP Xây Dựng Cần Thơ",
                 packageName: "HDDT 1.000 số",
                 feePreTax: 1200000,
+                equipmentFee: 0,
+                equipmentQty: 0,
                 invoiceDate: "2026-10-20",
                 invoiceNo: "0001489",
                 paymentDate: "2026-11-05",
@@ -870,12 +981,16 @@
                 id: "rec_sample_2",
                 contractDate: "2026-11-08",
                 docStatus: "Đủ hồ sơ",
+                paymentCode: "STG-LD/00289713",
+                subscriberCode: "bus01sueq",
                 services: ["VNPT-BHXH"],
                 service: "VNPT-BHXH",
                 taxId: "1801789456",
                 customerName: "Doanh Nghiệp Tư Nhân Minh Phát",
                 packageName: "IVAN 3 năm",
                 feePreTax: 1100000,
+                equipmentFee: 500000,
+                equipmentQty: 1,
                 invoiceDate: "2026-11-09",
                 invoiceNo: "0001530",
                 paymentDate: "",
@@ -887,12 +1002,16 @@
                 id: "rec_sample_3",
                 contractDate: "2026-11-15",
                 docStatus: "Thiếu hồ sơ",
+                paymentCode: "STG-GH/00027488",
+                subscriberCode: "bus01uqaz",
                 services: ["VNPT-CA (Chữ ký số)"],
                 service: "VNPT-CA (Chữ ký số)",
-                taxId: "1801899111",
+                taxId: "",
                 customerName: "Hộ Kinh Doanh Hoàng Gia",
                 packageName: "SmartCA 12 tháng",
                 feePreTax: 650000,
+                equipmentFee: 0,
+                equipmentQty: 0,
                 invoiceDate: "",
                 invoiceNo: "",
                 paymentDate: "",
@@ -1979,7 +2098,7 @@
                 // Standard search filters
                 const recServices = parseRecordServices(rec);
                 if (keyword) {
-                    const hay = `${rec.customerName} ${rec.taxId} ${rec.invoiceNo} ${rec.packageName} ${recServices.join(' ')}`.toLowerCase();
+                    const hay = `${rec.paymentCode || ''} ${rec.subscriberCode || ''} ${rec.customerName} ${rec.taxId} ${rec.invoiceNo} ${rec.packageName} ${recServices.join(' ')}`.toLowerCase();
                     if (!hay.includes(keyword)) return;
                 }
                 if (serviceFilter !== 'ALL' && !recServices.includes(serviceFilter)) return;
@@ -1990,6 +2109,8 @@
                 if (paymentStatusFilter === 'PAID' && !isPaid) return;
 
                 const fee = Number(rec.feePreTax) || 0;
+                const equipmentFee = Number(rec.equipmentFee) || 0;
+                const equipmentQty = Number(rec.equipmentQty) || 0;
                 const unitSalaryPct = rec.unitSalaryPct !== undefined && rec.unitSalaryPct !== '' ? Number(rec.unitSalaryPct) : 10;
                 // Rule: Only allow commission if paid; otherwise default = 0
                 const effectiveCommPct = isPaid ? (Number(rec.commissionPct) || 0) : 0;
@@ -2039,6 +2160,8 @@
                     contractPeriod,
                     paymentPeriod,
                     fee,
+                    equipmentFee,
+                    equipmentQty,
                     unitSalaryPct,
                     effectiveCommPct,
                     fullUnitSalary,
@@ -2055,7 +2178,7 @@
             if (computedRows.length === 0) {
                 tbody.innerHTML = `
                     <tr>
-                        <td colspan="17" class="py-12 text-center text-slate-500">
+                        <td colspan="21" class="py-12 text-center text-slate-500">
                             <div class="flex flex-col items-center justify-center gap-2">
                                 <i data-lucide="inbox" class="w-8 h-8 text-slate-400"></i>
                                 <p class="text-sm font-semibold">Không tìm thấy công việc / hợp đồng nào phù hợp với điều kiện lọc.</p>
@@ -2067,7 +2190,7 @@
             } else {
                 tbody.innerHTML = computedRows.map((item, idx) => {
                     const {
-                        rec, isBilled, isPaid, contractPeriod, fee, unitSalaryPct,
+                        rec, isBilled, isPaid, contractPeriod, fee, equipmentFee, equipmentQty, unitSalaryPct,
                         effectiveCommPct, fullUnitSalary, fullCommission,
                         eligibleUnitSalary, eligibleCommission, isPriorContractPaidThisMonth, isPaidInFutureMonth
                     } = item;
@@ -2110,6 +2233,8 @@
                                     ${getAllAvailableDocStatuses().map(st => `<option value="${st}" ${rec.docStatus === st ? 'selected' : ''}>${st}</option>`).join('')}
                                 </select>
                             </td>
+                            <td class="px-3 py-2.5 whitespace-nowrap border-r border-slate-300/60 font-mono font-semibold">${rec.paymentCode || ''}</td>
+                            <td class="px-3 py-2.5 whitespace-nowrap border-r border-slate-300/60 font-mono font-semibold">${rec.subscriberCode || ''}</td>
                             <td class="px-2.5 py-2 border-r border-slate-300/60">
                                 <div class="flex flex-wrap gap-1 max-w-[220px]">
                                     ${parseRecordServices(rec).map(s => `<span class="inline-block px-1.5 py-0.5 rounded-md bg-white/85 border border-slate-300/80 text-[11px] font-semibold leading-tight">${s}</span>`).join('') || '<span class="text-[11px] italic opacity-60">Chưa chọn DV</span>'}
@@ -2122,6 +2247,16 @@
                             </td>
                             <td class="px-3 py-2.5 whitespace-nowrap border-r border-slate-300/60">${rec.packageName || ''}</td>
                             <td class="px-3 py-2.5 whitespace-nowrap border-r border-slate-300/60 text-right font-extrabold">${formatCurrency(fee)}</td>
+                            <td class="px-2.5 py-2 whitespace-nowrap border-r border-slate-300/60 text-right">
+                                <input type="number" min="0" step="1000" value="${equipmentFee}"
+                                    onchange="inlineUpdateField('${rec.id}', 'equipmentFee', this.value)"
+                                    class="cell-input w-[96px] text-right font-semibold">
+                            </td>
+                            <td class="px-2.5 py-2 whitespace-nowrap border-r border-slate-300/60 text-center">
+                                <input type="number" min="0" step="1" value="${equipmentQty}"
+                                    onchange="inlineUpdateField('${rec.id}', 'equipmentQty', this.value)"
+                                    class="cell-input w-[54px] text-center font-semibold">
+                            </td>
 
                             <!-- Ngày xuất hóa đơn -->
                             <td class="px-2.5 py-2 whitespace-nowrap border-r border-slate-300/60">
@@ -2207,12 +2342,12 @@
 
             // Update KPI Cards & Live Payroll Period Breakdowns
             const totalRevenue = computedRows.reduce((acc, r) => acc + r.fee, 0);
+            const totalEquipmentFee = computedRows.reduce((acc, r) => acc + r.equipmentFee, 0);
+            const totalEquipmentQty = computedRows.reduce((acc, r) => acc + r.equipmentQty, 0);
             const totalUnitSalary = computedRows.reduce((acc, r) => acc + r.eligibleUnitSalary, 0);
             const totalCommission = computedRows.reduce((acc, r) => acc + r.eligibleCommission, 0);
             const totalIncome = totalUnitSalary + totalCommission;
-            const unpaidDebt = computedRows.filter(r => !r.isPaid).reduce((acc, r) => acc + r.fee, 0);
-
-            document.getElementById('kpiRevenue').textContent = formatCurrency(totalRevenue);
+            const unpaidDebt = computedRows.filter(r => !r.isPaid).reduce((acc, r) => acc + r.fee + r.equipmentFee, 0);
             document.getElementById('kpiCountLabel').textContent = `${computedRows.length} hợp đồng hiển thị`;
             document.getElementById('kpiUnitSalary').textContent = formatCurrency(totalUnitSalary);
             document.getElementById('kpiCommission').textContent = formatCurrency(totalCommission);
@@ -2258,10 +2393,12 @@
             if (tfoot) {
                 tfoot.innerHTML = `
                     <tr>
-                        <td colspan="7" class="px-3 py-3 text-right uppercase tracking-wider text-slate-300 border-r border-slate-700">
+                        <td colspan="9" class="px-3 py-3 text-right uppercase tracking-wider text-slate-300 border-r border-slate-700">
                             Tổng cộng ${selectedPeriod !== 'ALL' ? `Kỳ lương ${selectedPeriod}` : 'tất cả dữ liệu'} (${computedRows.length} HĐ):
                         </td>
                         <td class="px-3 py-3 text-right text-sky-300 border-r border-slate-700 whitespace-nowrap">${formatCurrency(totalRevenue)}</td>
+                        <td class="px-3 py-3 text-right text-purple-300 border-r border-slate-700 whitespace-nowrap">${formatCurrency(totalEquipmentFee)}</td>
+                        <td class="px-3 py-3 text-center text-purple-200 border-r border-slate-700 whitespace-nowrap">${totalEquipmentQty}</td>
                         <td colspan="5" class="px-3 py-3 text-right text-amber-300 border-r border-slate-700 whitespace-nowrap">
                             Tổng lương nhận (ĐG + HH): <span class="text-sm font-extrabold text-emerald-300 ml-1">${formatCurrency(totalIncome)}</span>
                         </td>
@@ -2288,7 +2425,7 @@
                 return;
             }
 
-            if (field === 'unitSalaryPct' || field === 'commissionPct') {
+            if (field === 'unitSalaryPct' || field === 'commissionPct' || field === 'equipmentFee' || field === 'equipmentQty') {
                 rec[field] = Math.max(0, Number(rawVal) || 0);
             } else {
                 rec[field] = String(rawVal || '').trim();
@@ -2356,6 +2493,8 @@
 
             const today = new Date().toISOString().slice(0, 10);
             document.getElementById('fContractDate').value = today;
+            document.getElementById('fEquipmentFee').value = 0;
+            document.getElementById('fEquipmentQty').value = 0;
             document.getElementById('fUnitSalaryPct').value = 10;
             document.getElementById('fCommissionPct').value = 0;
             onModalInvoiceDateChange();
@@ -2374,10 +2513,14 @@
             modalSelectedServices = parseRecordServices(rec);
             populateServiceSelects();
             document.getElementById('fDocStatus').value = rec.docStatus || appState.docStatuses[0] || 'Đủ hồ sơ';
+            document.getElementById('fPaymentCode').value = rec.paymentCode || '';
+            document.getElementById('fSubscriberCode').value = rec.subscriberCode || '';
             document.getElementById('fTaxId').value = rec.taxId || '';
             document.getElementById('fCustomerName').value = rec.customerName || '';
             document.getElementById('fPackage').value = rec.packageName || '';
             document.getElementById('fFeePreTax').value = rec.feePreTax || 0;
+            document.getElementById('fEquipmentFee').value = rec.equipmentFee || 0;
+            document.getElementById('fEquipmentQty').value = rec.equipmentQty || 0;
             document.getElementById('fInvoiceDate').value = rec.invoiceDate || '';
             document.getElementById('fInvoiceNo').value = rec.invoiceDate ? (rec.invoiceNo || '') : '';
             document.getElementById('fPaymentDate').value = rec.paymentDate || '';
@@ -2393,6 +2536,12 @@
 
         document.getElementById('recordForm').addEventListener('submit', (e) => {
             e.preventDefault();
+            const paymentCode = document.getElementById('fPaymentCode').value.trim();
+            const subscriberCode = document.getElementById('fSubscriberCode').value.trim();
+            if (!paymentCode || !subscriberCode) {
+                showToast('Vui lòng nhập đầy đủ Mã thanh toán và Mã thuê bao!', 'warning');
+                return;
+            }
             if (modalSelectedServices.length === 0) {
                 showToast('Vui lòng chọn ít nhất 1 loại dịch vụ!', 'warning');
                 return;
@@ -2407,10 +2556,14 @@
                 services: [...modalSelectedServices],
                 service: modalSelectedServices.join(', '),
                 docStatus: document.getElementById('fDocStatus').value,
+                paymentCode,
+                subscriberCode,
                 taxId: document.getElementById('fTaxId').value.trim(),
                 customerName: document.getElementById('fCustomerName').value.trim(),
                 packageName: document.getElementById('fPackage').value.trim(),
                 feePreTax: Number(document.getElementById('fFeePreTax').value) || 0,
+                equipmentFee: Math.max(0, Number(document.getElementById('fEquipmentFee').value) || 0),
+                equipmentQty: Math.max(0, Number(document.getElementById('fEquipmentQty').value) || 0),
                 invoiceDate: invoiceDate,
                 invoiceNo: invoiceDate ? document.getElementById('fInvoiceNo').value.trim() : '',
                 paymentDate: paymentDate,
@@ -2452,6 +2605,129 @@
         };
 
         // =========================================================================
+        // 6B. DEBT STATUS & MONTHLY REVENUE REPORT MODAL (TÌNH HÌNH CÔNG NỢ)
+        // =========================================================================
+        window.openDebtStatusModal = function() {
+            const select = document.getElementById('debtMonthFilter');
+            const currentToolbarPeriod = document.getElementById('filterPayrollPeriod').value;
+            const periodsSet = new Set();
+            appState.records.forEach(r => {
+                const m = getMonthYearFromDate(r.contractDate);
+                if (m) periodsSet.add(m);
+            });
+            const sorted = Array.from(periodsSet).sort((a, b) => {
+                const [mA, yA] = a.split('/').map(Number);
+                const [mB, yB] = b.split('/').map(Number);
+                return yB !== yA ? yB - yA : mB - mA;
+            });
+            select.innerHTML = `<option value="ALL">Tất cả các tháng</option>` +
+                sorted.map(p => `<option value="${p}">Tháng ${p}</option>`).join('');
+
+            if (currentToolbarPeriod && currentToolbarPeriod !== 'ALL' && sorted.includes(currentToolbarPeriod)) {
+                select.value = currentToolbarPeriod;
+            }
+            renderDebtStatusModal();
+            openModal('debtStatusModal');
+            if (window.lucide) window.lucide.createIcons();
+        };
+
+        window.renderDebtStatusModal = function() {
+            const selectedMonth = document.getElementById('debtMonthFilter').value;
+            const filtered = appState.records.filter(r => {
+                if (selectedMonth === 'ALL') return true;
+                return getMonthYearFromDate(r.contractDate) === selectedMonth;
+            });
+
+            const VAT_RATE = 1.08;
+            let servicePreTax = 0;
+            let equipPreTax = 0;
+            let equipQtyTotal = 0;
+
+            let billedPreTax = 0, billedCount = 0;
+            let paidPreTax = 0, paidCount = 0;
+            let unpaidBilledPreTax = 0, unpaidBilledCount = 0;
+            let unbilledPreTax = 0, unbilledCount = 0;
+
+            filtered.forEach(r => {
+                const sFee = Number(r.feePreTax) || 0;
+                const eFee = Number(r.equipmentFee) || 0;
+                const eQty = Number(r.equipmentQty) || 0;
+                const rowPreTax = sFee + eFee;
+
+                servicePreTax += sFee;
+                equipPreTax += eFee;
+                equipQtyTotal += eQty;
+
+                const isBilled = Boolean(r.invoiceDate && r.invoiceDate.trim() !== '');
+                const isPaid = Boolean(r.paymentDate && r.paymentDate.trim() !== '');
+
+                if (isBilled) {
+                    billedPreTax += rowPreTax;
+                    billedCount++;
+                    if (isPaid) {
+                        paidPreTax += rowPreTax;
+                        paidCount++;
+                    } else {
+                        unpaidBilledPreTax += rowPreTax;
+                        unpaidBilledCount++;
+                    }
+                } else {
+                    unbilledPreTax += rowPreTax;
+                    unbilledCount++;
+                    if (isPaid) {
+                        paidPreTax += rowPreTax;
+                        paidCount++;
+                    }
+                }
+            });
+
+            const totalPreTax = servicePreTax + equipPreTax;
+            const totalAfterTax = Math.round(totalPreTax * VAT_RATE);
+            const equipAfterTax = Math.round(equipPreTax * VAT_RATE);
+
+            document.getElementById('debtRevPreTax').textContent = formatCurrency(totalPreTax);
+            document.getElementById('debtRevAfterTax').textContent = formatCurrency(totalAfterTax);
+            document.getElementById('debtEquipmentRev').textContent = formatCurrency(equipPreTax);
+            document.getElementById('debtEquipmentRevAfterTax').textContent = `Sau thuế (8%): ${formatCurrency(equipAfterTax)}`;
+            document.getElementById('debtEquipmentQty').textContent = `${equipQtyTotal} thiết bị`;
+            document.getElementById('debtContractCount').textContent = `Trên tổng ${filtered.length} hợp đồng`;
+
+            const tbody = document.getElementById('debtBreakdownTableBody');
+            tbody.innerHTML = `
+                <tr class="hover:bg-slate-50">
+                    <td class="px-3.5 py-2.5 font-semibold text-slate-800">1. Tổng doanh thu dịch vụ (Không gồm thiết bị)</td>
+                    <td class="px-3.5 py-2.5 text-right font-bold text-blue-700">${formatCurrency(servicePreTax)}</td>
+                    <td class="px-3.5 py-2.5 text-right font-bold text-slate-800">${formatCurrency(Math.round(servicePreTax * VAT_RATE))}</td>
+                    <td class="px-3.5 py-2.5 text-center font-semibold">${filtered.length}</td>
+                </tr>
+                <tr class="hover:bg-slate-50">
+                    <td class="px-3.5 py-2.5 font-semibold text-slate-800">2. Tổng doanh thu thiết bị (${equipQtyTotal} thiết bị)</td>
+                    <td class="px-3.5 py-2.5 text-right font-bold text-purple-700">${formatCurrency(equipPreTax)}</td>
+                    <td class="px-3.5 py-2.5 text-right font-bold text-slate-800">${formatCurrency(equipAfterTax)}</td>
+                    <td class="px-3.5 py-2.5 text-center font-semibold">${filtered.filter(r => (Number(r.equipmentQty) || 0) > 0 || (Number(r.equipmentFee) || 0) > 0).length}</td>
+                </tr>
+                <tr class="bg-emerald-50/60 hover:bg-emerald-50">
+                    <td class="px-3.5 py-2.5 font-bold text-emerald-900">3. Khách hàng đã thanh toán</td>
+                    <td class="px-3.5 py-2.5 text-right font-extrabold text-emerald-700">${formatCurrency(paidPreTax)}</td>
+                    <td class="px-3.5 py-2.5 text-right font-extrabold text-emerald-800">${formatCurrency(Math.round(paidPreTax * VAT_RATE))}</td>
+                    <td class="px-3.5 py-2.5 text-center font-bold text-emerald-800">${paidCount}</td>
+                </tr>
+                <tr class="bg-amber-50/70 hover:bg-amber-50">
+                    <td class="px-3.5 py-2.5 font-bold text-amber-900">4. Đã xuất hóa đơn — Còn phải thu (Công nợ)</td>
+                    <td class="px-3.5 py-2.5 text-right font-extrabold text-amber-700">${formatCurrency(unpaidBilledPreTax)}</td>
+                    <td class="px-3.5 py-2.5 text-right font-extrabold text-amber-800">${formatCurrency(Math.round(unpaidBilledPreTax * VAT_RATE))}</td>
+                    <td class="px-3.5 py-2.5 text-center font-bold text-amber-800">${unpaidBilledCount}</td>
+                </tr>
+                <tr class="bg-sky-50/70 hover:bg-sky-50">
+                    <td class="px-3.5 py-2.5 font-bold text-red-700">5. Chưa xuất hóa đơn trong kỳ</td>
+                    <td class="px-3.5 py-2.5 text-right font-extrabold text-red-700">${formatCurrency(unbilledPreTax)}</td>
+                    <td class="px-3.5 py-2.5 text-right font-extrabold text-red-800">${formatCurrency(Math.round(unbilledPreTax * VAT_RATE))}</td>
+                    <td class="px-3.5 py-2.5 text-center font-bold text-red-800">${unbilledCount}</td>
+                </tr>
+            `;
+        };
+
+        // =========================================================================
         // 7. EXCEL IMPORT / EXPORT & GOOGLE DRIVE BACKUP
         // =========================================================================
         window.exportToExcel = function() {
@@ -2462,17 +2738,23 @@
             const rows = appState.records.map((r, i) => {
                 const isPaid = Boolean(r.paymentDate);
                 const fee = Number(r.feePreTax) || 0;
+                const eqFee = Number(r.equipmentFee) || 0;
+                const eqQty = Number(r.equipmentQty) || 0;
                 const uPct = Number(r.unitSalaryPct) || 0;
                 const cPct = isPaid ? (Number(r.commissionPct) || 0) : 0;
                 return {
                     'STT': i + 1,
                     'Ngày tạo HĐ': r.contractDate,
                     'Trạng thái hồ sơ': r.docStatus,
+                    'Mã thanh toán': r.paymentCode || '',
+                    'Mã thuê bao': r.subscriberCode || '',
                     'Loại dịch vụ': parseRecordServices(r).join(', '),
-                    'MST / CCCD': r.taxId,
+                    'MST / CCCD': r.taxId || '',
                     'Tên khách hàng': r.customerName,
                     'Gói cước': r.packageName,
                     'Phí DV trước thuế': fee,
+                    'Phí thiết bị': eqFee,
+                    'Số lượng thiết bị': eqQty,
                     'Ngày xuất HĐ': r.invoiceDate || '',
                     'Số hóa đơn': r.invoiceDate ? (r.invoiceNo || '') : '',
                     'Ngày thanh toán': r.paymentDate || '',
@@ -2519,12 +2801,16 @@
                             id: `imp_${Date.now()}_${idx}`,
                             contractDate: String(row['Ngày tạo HĐ'] || new Date().toISOString().slice(0, 10)).trim(),
                             docStatus: String(row['Trạng thái hồ sơ'] || 'Đủ hồ sơ').trim(),
+                            paymentCode: String(row['Mã thanh toán'] || row['Mã giao dịch'] || '').trim(),
+                            subscriberCode: String(row['Mã thuê bao'] || '').trim(),
                             services: svcList,
                             service: svcList.join(', '),
                             taxId: String(row['MST / CCCD'] || '').trim(),
                             customerName: String(row['Tên khách hàng'] || 'Khách hàng mới').trim(),
                             packageName: String(row['Gói cước'] || '').trim(),
                             feePreTax: Number(row['Phí DV trước thuế']) || 0,
+                            equipmentFee: Number(row['Phí thiết bị']) || 0,
+                            equipmentQty: Number(row['Số lượng thiết bị']) || 0,
                             invoiceDate: invDate,
                             invoiceNo: invDate ? String(row['Số hóa đơn'] || '').trim() : '',
                             paymentDate: payDate,
