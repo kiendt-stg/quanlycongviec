@@ -2497,7 +2497,37 @@
                 const expectedCommission = Math.round(fee * (configuredCommPct / 100));
 
                 let eligibleUnitSalary = fullUnitSalary;
-// ... existing code ... -->
+                let eligibleCommission = fullCommission;
+                let isPriorContractPaidThisMonth = false;
+                let isPaidInFutureMonth = false;
+
+                if (selectedPeriod !== 'ALL') {
+                    const createdInSelectedPeriod = contractPeriod === selectedPeriod;
+                    const createdBeforeSelectedPeriod = contractPeriod && comparePeriodMMYYYY(contractPeriod, selectedPeriod) < 0;
+                    const paidInSelectedPeriod = isPaid && paymentPeriod === selectedPeriod;
+                    const paidInFuturePeriod = isPaid && paymentPeriod && comparePeriodMMYYYY(paymentPeriod, selectedPeriod) > 0;
+
+                    if (createdInSelectedPeriod) {
+                        eligibleUnitSalary = fullUnitSalary;
+                        if (!isPaid) {
+                            eligibleCommission = 0;
+                        } else if (paidInSelectedPeriod) {
+                            eligibleCommission = fullCommission;
+                        } else if (paidInFuturePeriod) {
+                            eligibleCommission = 0;
+                            isPaidInFutureMonth = true;
+                        } else {
+                            eligibleCommission = 0;
+                        }
+                    } else if (createdBeforeSelectedPeriod && paidInSelectedPeriod) {
+                        eligibleUnitSalary = 0;
+                        eligibleCommission = fullCommission;
+                        isPriorContractPaidThisMonth = true;
+                    } else {
+                        return;
+                    }
+                }
+
                 computedRows.push({
                     rec,
                     isBilled,
