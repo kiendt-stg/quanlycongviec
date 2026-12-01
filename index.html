@@ -552,16 +552,6 @@
                     <span>Thêm Công Việc</span>
                 </button>
 
-                <!-- Quick Add Service & Doc Status Buttons -->
-                <button type="button" onclick="promptAddCustomOption('service')" class="px-2.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold transition flex items-center gap-1 cursor-pointer" title="Thêm loại dịch vụ mới vào danh mục">
-                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                    <span>Dịch vụ</span>
-                </button>
-                <button type="button" onclick="promptAddCustomOption('docStatus')" class="px-2.5 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 text-xs font-bold transition flex items-center gap-1 cursor-pointer" title="Thêm trạng thái hồ sơ mới vào danh mục">
-                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                    <span>Trạng thái HS</span>
-                </button>
-
                 <!-- Quick Payroll Period Selector -->
                 <div class="flex items-center gap-2 bg-amber-50 border border-amber-200 rounded-xl px-3 py-1.5">
                     <i data-lucide="calendar-check" class="w-4 h-4 text-amber-600 shrink-0"></i>
@@ -703,18 +693,8 @@
                         <tr>
                             <th class="sticky-col-stt px-3 py-3 font-bold text-center border-r border-slate-700 w-12">STT</th>
                             <th class="px-3 py-3 font-bold border-r border-slate-700">Ngày tạo HĐ</th>
-                            <th class="px-3 py-3 font-bold border-r border-slate-700">
-                                <div class="flex items-center justify-between gap-1.5">
-                                    <span>Trạng thái hồ sơ</span>
-                                    <button type="button" onclick="promptAddCustomOption('docStatus')" title="Thêm trạng thái hồ sơ mới" class="px-1.5 py-0.5 rounded bg-slate-700 hover:bg-emerald-600 text-[10px] text-white font-bold transition cursor-pointer">+ Thêm</button>
-                                </div>
-                            </th>
-                            <th class="px-3 py-3 font-bold border-r border-slate-700 min-w-[190px]">
-                                <div class="flex items-center justify-between gap-1.5">
-                                    <span>Loại dịch vụ</span>
-                                    <button type="button" onclick="promptAddCustomOption('service')" title="Thêm loại dịch vụ mới" class="px-1.5 py-0.5 rounded bg-slate-700 hover:bg-blue-600 text-[10px] text-white font-bold transition cursor-pointer">+ Thêm</button>
-                                </div>
-                            </th>
+                            <th class="px-3 py-3 font-bold border-r border-slate-700">Trạng thái hồ sơ</th>
+                            <th class="px-3 py-3 font-bold border-r border-slate-700 min-w-[190px]">Loại dịch vụ</th>
                             <th class="px-3 py-3 font-bold border-r border-slate-700">MST / CCCD</th>
                             <th class="px-3 py-3 font-bold border-r border-slate-700 min-w-[200px]">Tên khách hàng</th>
                             <th class="px-3 py-3 font-bold border-r border-slate-700 min-w-[130px]">Gói cước</th>
@@ -762,10 +742,10 @@
                 </div>
             </form>
 
-            <!-- Existing Catalog Items with Delete Buttons -->
+            <!-- Existing Catalog Items with Edit & Delete Buttons -->
             <div class="mt-4 pt-3 border-t border-slate-100">
                 <div class="flex items-center justify-between mb-2">
-                    <span id="customOptionListTitle" class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Danh sách hiện có (Nhấn thùng rác để xóa)</span>
+                    <span id="customOptionListTitle" class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Danh sách hiện có (Nhấn bút chì để sửa, thùng rác để xóa)</span>
                 </div>
                 <div id="customOptionExistingList" class="max-h-52 overflow-y-auto space-y-1.5 pr-1">
                     <!-- Rendered dynamically -->
@@ -930,7 +910,6 @@
         };
 
         let modalSelectedServices = [];
-        let openInlineServiceRecordId = null;
 
         function parseRecordServices(rec) {
             if (Array.isArray(rec.services) && rec.services.length > 0) {
@@ -1570,10 +1549,6 @@
             if (modalSvcWrap && modalSvcDrop && !modalSvcWrap.contains(e.target)) {
                 modalSvcDrop.classList.add('hidden');
             }
-            if (openInlineServiceRecordId && !e.target.closest('.inline-multi-service-wrap')) {
-                openInlineServiceRecordId = null;
-                renderAll();
-            }
         });
         function getAllAvailableServices() {
             const fromRecords = [];
@@ -1599,15 +1574,29 @@
                 return;
             }
 
-            listContainer.innerHTML = items.map(item => {
+            listContainer.innerHTML = items.map((item, idx) => {
                 const escaped = item.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                const safeAttr = item.replace(/"/g, '&quot;');
                 return `
-                    <div class="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200/80 text-xs">
-                        <span class="font-medium text-slate-800 truncate">${item}</span>
-                        <button type="button" onclick="deleteCustomOption('${type}', '${escaped}')" title="Xóa mục này"
-                            class="p-1 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition shrink-0 cursor-pointer">
-                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                        </button>
+                    <div id="catRow_${type}_${idx}" class="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200/80 text-xs">
+                        <span id="catLabel_${type}_${idx}" class="font-medium text-slate-800 truncate flex-1">${item}</span>
+                        <input id="catInput_${type}_${idx}" type="text" value="${safeAttr}"
+                            onkeydown="if(event.key==='Enter'){event.preventDefault(); saveEditedCustomOption('${type}', '${escaped}', ${idx});} else if(event.key==='Escape'){cancelEditCustomOption('${type}', ${idx});}"
+                            class="hidden flex-1 px-2 py-1 rounded-lg border border-blue-400 bg-white text-xs font-medium text-slate-900 focus:outline-none">
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" id="catEditBtn_${type}_${idx}" onclick="startEditCustomOption('${type}', ${idx})" title="Sửa tên mục này"
+                                class="p-1 rounded-lg text-slate-500 hover:text-blue-600 hover:bg-blue-50 transition cursor-pointer">
+                                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button type="button" id="catSaveBtn_${type}_${idx}" onclick="saveEditedCustomOption('${type}', '${escaped}', ${idx})" title="Lưu thay đổi"
+                                class="hidden p-1 rounded-lg text-emerald-600 hover:bg-emerald-50 transition cursor-pointer">
+                                <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button type="button" onclick="deleteCustomOption('${type}', '${escaped}')" title="Xóa mục này"
+                                class="p-1 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition cursor-pointer">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
                     </div>
                 `;
             }).join('');
@@ -1615,49 +1604,85 @@
             if (window.lucide) window.lucide.createIcons();
         }
 
-        window.deleteCustomOption = async function(type, itemValue) {
-            const list = type === 'service' ? getAllAvailableServices() : getAllAvailableDocStatuses();
-            if (list.length <= 1) {
-                showToast('Phải giữ lại ít nhất 1 mục trong danh sách!', 'warning');
+        window.startEditCustomOption = function(type, idx) {
+            const labelEl = document.getElementById(`catLabel_${type}_${idx}`);
+            const inputEl = document.getElementById(`catInput_${type}_${idx}`);
+            const editBtn = document.getElementById(`catEditBtn_${type}_${idx}`);
+            const saveBtn = document.getElementById(`catSaveBtn_${type}_${idx}`);
+            if (!labelEl || !inputEl) return;
+
+            labelEl.classList.add('hidden');
+            inputEl.classList.remove('hidden');
+            if (editBtn) editBtn.classList.add('hidden');
+            if (saveBtn) saveBtn.classList.remove('hidden');
+            inputEl.focus();
+            inputEl.select();
+        };
+
+        window.cancelEditCustomOption = function(type, idx) {
+            const labelEl = document.getElementById(`catLabel_${type}_${idx}`);
+            const inputEl = document.getElementById(`catInput_${type}_${idx}`);
+            const editBtn = document.getElementById(`catEditBtn_${type}_${idx}`);
+            const saveBtn = document.getElementById(`catSaveBtn_${type}_${idx}`);
+            if (!labelEl || !inputEl) return;
+
+            inputEl.value = labelEl.textContent;
+            inputEl.classList.add('hidden');
+            labelEl.classList.remove('hidden');
+            if (saveBtn) saveBtn.classList.add('hidden');
+            if (editBtn) editBtn.classList.remove('hidden');
+        };
+
+        window.saveEditedCustomOption = function(type, oldValue, idx) {
+            const inputEl = document.getElementById(`catInput_${type}_${idx}`);
+            if (!inputEl) return;
+            const newValue = inputEl.value.trim();
+
+            if (!newValue) {
+                showToast('Tên mục không được để trống!', 'warning');
+                inputEl.focus();
+                return;
+            }
+            if (newValue === oldValue) {
+                cancelEditCustomOption(type, idx);
                 return;
             }
 
-            const labelType = type === 'service' ? 'loại dịch vụ' : 'trạng thái hồ sơ';
-            const confirmed = await showConfirmDialog(
-                `Xóa ${labelType}`,
-                `Bạn có chắc muốn xóa "${itemValue}" khỏi danh mục? Dữ liệu này cũng sẽ được gỡ khỏi các dòng đang chọn nó.`
-            );
-            if (!confirmed) return;
+            const existingList = type === 'service' ? getAllAvailableServices() : getAllAvailableDocStatuses();
+            if (existingList.includes(newValue)) {
+                showToast(`"${newValue}" đã tồn tại trong danh sách!`, 'warning');
+                inputEl.focus();
+                return;
+            }
 
             if (type === 'service') {
-                appState.services = appState.services.filter(s => s !== itemValue);
-                modalSelectedServices = modalSelectedServices.filter(s => s !== itemValue);
+                appState.services = appState.services.map(s => s === oldValue ? newValue : s);
+                if (!appState.services.includes(newValue)) appState.services.push(newValue);
+                modalSelectedServices = modalSelectedServices.map(s => s === oldValue ? newValue : s);
                 appState.records.forEach(rec => {
-                    const updated = parseRecordServices(rec).filter(s => s !== itemValue);
+                    const updated = parseRecordServices(rec).map(s => s === oldValue ? newValue : s);
                     rec.services = updated;
                     rec.service = updated.join(', ');
                 });
-                if (appState.services.length === 0) {
-                    appState.services = [DEFAULT_SERVICES[0]];
-                }
             } else {
-                appState.docStatuses = appState.docStatuses.filter(st => st !== itemValue);
-                if (appState.docStatuses.length === 0) {
-                    appState.docStatuses = [DEFAULT_DOC_STATUSES[0]];
-                }
-                const fallbackStatus = appState.docStatuses[0];
+                appState.docStatuses = appState.docStatuses.map(st => st === oldValue ? newValue : st);
+                if (!appState.docStatuses.includes(newValue)) appState.docStatuses.push(newValue);
                 appState.records.forEach(rec => {
-                    if (rec.docStatus === itemValue) {
-                        rec.docStatus = fallbackStatus;
+                    if (rec.docStatus === oldValue) {
+                        rec.docStatus = newValue;
                     }
                 });
             }
 
             populateServiceSelects();
+            if (type === 'docStatus') {
+                const fDoc = document.getElementById('fDocStatus');
+                if (fDoc && fDoc.value === oldValue) fDoc.value = newValue;
+            }
             renderCustomOptionExistingList();
             renderAll();
             scheduleAutoSave();
-            showToast(`Đã xóa "${itemValue}" khỏi ${labelType}.`, 'info');
+            showToast(`Đã đổi tên thành "${newValue}".`, 'success');
         };
 
         function populateServiceSelects() {
@@ -1769,10 +1794,16 @@
                                 class="w-3.5 h-3.5 rounded text-blue-600 focus:ring-blue-500">
                             <span class="font-medium">${svc}</span>
                         </label>
-                        <button type="button" onclick="event.stopPropagation(); deleteCustomOption('service', '${escapedJs}')" title="Xóa dịch vụ này"
-                            class="p-1 rounded text-slate-400 hover:text-red-600 hover:bg-red-50 transition shrink-0 cursor-pointer">
-                            <i data-lucide="trash-2" class="w-3 h-3"></i>
-                        </button>
+                        <div class="flex items-center gap-0.5 shrink-0">
+                            <button type="button" onclick="event.stopPropagation(); promptAddCustomOption('service')" title="Sửa danh mục dịch vụ"
+                                class="p-1 rounded text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition cursor-pointer">
+                                <i data-lucide="pencil" class="w-3 h-3"></i>
+                            </button>
+                            <button type="button" onclick="event.stopPropagation(); deleteCustomOption('service', '${escapedJs}')" title="Xóa dịch vụ này"
+                                class="p-1 rounded text-slate-400 hover:text-red-600 hover:bg-red-50 transition cursor-pointer">
+                                <i data-lucide="trash-2" class="w-3 h-3"></i>
+                            </button>
+                        </div>
                     </div>
                 `;
             }).join('');
@@ -2041,44 +2072,10 @@
                                     ${getAllAvailableDocStatuses().map(st => `<option value="${st}" ${rec.docStatus === st ? 'selected' : ''}>${st}</option>`).join('')}
                                 </select>
                             </td>
-                            <td class="px-2.5 py-2 border-r border-slate-300/60 relative inline-multi-service-wrap">
-                                <div class="flex items-center justify-between gap-1.5">
-                                    <div class="flex flex-wrap gap-1 max-w-[200px]">
-                                        ${parseRecordServices(rec).map(s => `<span class="inline-block px-1.5 py-0.5 rounded-md bg-white/85 border border-slate-300/80 text-[11px] font-semibold leading-tight">${s}</span>`).join('') || '<span class="text-[11px] italic opacity-60">Chưa chọn DV</span>'}
-                                    </div>
-                                    <button type="button" onclick="toggleInlineServicePicker('${rec.id}')" title="Chọn nhiều dịch vụ"
-                                        class="p-1 rounded-md bg-white/80 hover:bg-blue-600 hover:text-white border border-slate-300/80 text-slate-700 shrink-0 transition cursor-pointer">
-                                        <i data-lucide="plus" class="w-3 h-3"></i>
-                                    </button>
+                            <td class="px-2.5 py-2 border-r border-slate-300/60">
+                                <div class="flex flex-wrap gap-1 max-w-[220px]">
+                                    ${parseRecordServices(rec).map(s => `<span class="inline-block px-1.5 py-0.5 rounded-md bg-white/85 border border-slate-300/80 text-[11px] font-semibold leading-tight">${s}</span>`).join('') || '<span class="text-[11px] italic opacity-60">Chưa chọn DV</span>'}
                                 </div>
-                                ${openInlineServiceRecordId === rec.id ? `
-                                    <div class="absolute left-2 mt-1 w-60 bg-white rounded-xl shadow-2xl border border-slate-200 p-2 z-50 text-slate-800 space-y-1">
-                                        <div class="flex items-center justify-between pb-1 mb-1 border-b border-slate-100">
-                                            <span class="text-[10px] font-extrabold uppercase text-slate-500">Chọn nhiều dịch vụ</span>
-                                            <button type="button" onclick="promptAddCustomOption('service')" class="text-[10px] font-bold text-blue-600 hover:underline">+ Thêm DV mới</button>
-                                        </div>
-                                        <div class="max-h-44 overflow-y-auto space-y-0.5">
-                                            ${getAllAvailableServices().map(svc => {
-                                                const isChecked = parseRecordServices(rec).includes(svc);
-                                                const escapedJs = svc.replace(/'/g, "\\'").replace(/"/g, '&quot;');
-                                                return `
-                                                    <div class="flex items-center justify-between gap-1 px-2 py-0.5 rounded-lg hover:bg-slate-100 text-xs">
-                                                        <label class="flex items-center gap-2 cursor-pointer flex-1 py-0.5">
-                                                            <input type="checkbox" ${isChecked ? 'checked' : ''}
-                                                                onchange="toggleRecordServiceInline('${rec.id}', '${escapedJs}', this.checked)"
-                                                                class="w-3.5 h-3.5 rounded text-blue-600">
-                                                            <span class="font-medium">${svc}</span>
-                                                        </label>
-                                                        <button type="button" onclick="event.stopPropagation(); deleteCustomOption('service', '${escapedJs}')" title="Xóa dịch vụ thừa"
-                                                            class="p-1 rounded text-slate-400 hover:text-red-600 hover:bg-red-50 transition shrink-0 cursor-pointer">
-                                                            <i data-lucide="trash-2" class="w-3 h-3"></i>
-                                                        </button>
-                                                    </div>
-                                                `;
-                                            }).join('')}
-                                        </div>
-                                    </div>
-                                ` : ''}
                             </td>
                             <td class="px-3 py-2.5 whitespace-nowrap border-r border-slate-300/60 font-mono">${rec.taxId || ''}</td>
                             <td class="px-3 py-2.5 border-r border-slate-300/60 font-bold">
@@ -2270,26 +2267,6 @@
             }
 
             populatePayrollPeriods();
-            renderAll();
-            scheduleAutoSave();
-        };
-
-        window.toggleInlineServicePicker = function(id) {
-            openInlineServiceRecordId = (openInlineServiceRecordId === id) ? null : id;
-            renderAll();
-        };
-
-        window.toggleRecordServiceInline = function(id, serviceName, isChecked) {
-            const rec = appState.records.find(r => r.id === id);
-            if (!rec) return;
-            let current = parseRecordServices(rec);
-            if (isChecked) {
-                if (!current.includes(serviceName)) current.push(serviceName);
-            } else {
-                current = current.filter(s => s !== serviceName);
-            }
-            rec.services = current;
-            rec.service = current.join(', ');
             renderAll();
             scheduleAutoSave();
         };
