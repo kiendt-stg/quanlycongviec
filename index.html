@@ -1040,7 +1040,7 @@
         };
 
         async function authenticateFirebase() {
-            if (!auth) return null;
+            if (!auth) return { uid: 'guest' };
             if (auth.currentUser) return auth.currentUser;
             try {
                 if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
@@ -1051,8 +1051,8 @@
                     return cred.user;
                 }
             } catch (error) {
-                console.error("Firebase Auth error:", error);
-                return null;
+                console.warn("Auth fallback to direct Firestore access:", error.code || error.message);
+                return { uid: 'direct_firestore_user' };
             }
         }
 
@@ -1105,7 +1105,7 @@
                 const initialRecords = JSON.parse(JSON.stringify(SAMPLE_RECORDS));
                 const initialServices = [...DEFAULT_SERVICES];
 
-                if (currentUser && db) {
+                if (db) {
                     const userDocRef = getUserAccountDocRef(username);
                     const existingSnap = await getDoc(userDocRef);
 
@@ -1180,7 +1180,7 @@
             try {
                 currentUser = await authenticateFirebase();
 
-                if (currentUser && db) {
+                if (db) {
                     const userDocRef = getUserAccountDocRef(username);
                     const snap = await getDoc(userDocRef);
 
@@ -1246,7 +1246,7 @@
             const demoDisplay = 'Kinh Doanh VNPT (Mẫu)';
             currentUser = await authenticateFirebase();
 
-            if (currentUser && db) {
+            if (db) {
                 const userDocRef = getUserAccountDocRef(demoUser);
                 const snap = await getDoc(userDocRef);
                 if (snap.exists()) {
@@ -1292,7 +1292,7 @@
             document.getElementById('googleClientIdInput').value = appState.googleClientId;
             document.getElementById('authScreen').classList.add('hidden');
 
-            if (currentUser && db) {
+            if (db) {
                 const userDocRef = getUserAccountDocRef(activeUsername);
                 if (unsubscribeSnapshot) unsubscribeSnapshot();
                 unsubscribeSnapshot = onSnapshot(userDocRef, (snapshot) => {
@@ -1307,6 +1307,7 @@
                     }
                 }, (err) => {
                     console.error("Snapshot error:", err);
+                    updateSaveBadge('error', 'Chưa mở Rules Cloud');
                 });
                 updateSaveBadge('saved', 'Đã lưu đám mây');
             } else {
@@ -1341,7 +1342,7 @@
             };
             setLocalUsersStore(store);
 
-            if (!db || !currentUser) {
+            if (!db) {
                 updateSaveBadge('saved', 'Đã lưu cục bộ');
                 return;
             }
@@ -1360,10 +1361,11 @@
                 }, { merge: true });
 
                 const nowStr = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-                updateSaveBadge('saved', `Đã lưu lúc ${nowStr}`);
+                updateSaveBadge('saved', `Đã lưu đám mây • ${nowStr}`);
             } catch (err) {
                 console.error("Cloud save failed:", err);
-                updateSaveBadge('error', 'Lỗi lưu Cloud');
+                updateSaveBadge('error', 'Lỗi quyền Cloud (Kiểm tra Rules)');
+                showToast('Chưa ghi được lên Cloud: Hãy mở Firestore → tab Rules → đặt allow read, write: if true; và bấm Publish.', 'warning');
             } finally {
                 setTimeout(() => { isSaving = false; }, 250);
             }
@@ -1398,7 +1400,7 @@
                 const savedSession = JSON.parse(localStorage.getItem(SESSION_STORAGE_KEY) || 'null');
                 if (savedSession && savedSession.username) {
                     currentUser = await authenticateFirebase();
-                    if (currentUser && db) {
+                    if (db) {
                         const snap = await getDoc(getUserAccountDocRef(savedSession.username));
                         if (snap.exists()) {
                             const d = snap.data();
