@@ -1,0 +1,2182 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản Lý Công Việc & Tính Lương Kinh Doanh VNPT</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- SheetJS for Excel Import / Export -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <!-- Google Identity Services & API for Google Drive Backup -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+
+        /* Custom sleek scrollbars for wide table & modals */
+        .table-scroll-container::-webkit-scrollbar {
+            height: 10px;
+            width: 10px;
+        }
+        .table-scroll-container::-webkit-scrollbar-track {
+            background: #e2e8f0;
+            border-radius: 6px;
+        }
+        .table-scroll-container::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 6px;
+        }
+        .table-scroll-container::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+
+        /* Sticky Header & First Columns */
+        .sticky-thead th {
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            background-color: #1e293b;
+            color: #f8fafc;
+            white-space: nowrap;
+        }
+        .sticky-col-stt {
+            position: sticky;
+            left: 0;
+            z-index: 15;
+        }
+        .sticky-thead th.sticky-col-stt {
+            z-index: 30;
+            background-color: #0f172a;
+        }
+
+        /* Row Color Rules as Requested:
+           1. Chưa xuất hóa đơn -> chữ ĐỎ (#b91c1c), nền XANH NHẠT (#e0f2fe) (hoặc xanh ngọc nhạt nếu đã thanh toán)
+           2. Đã xuất hóa đơn -> chữ ĐEN (#0f172a), nền NÂU NHẠT (#f5ebe0) nếu chưa thanh toán, hoặc XANH NHẠT (#dcfce7) nếu đã thanh toán
+        */
+        tr.row-unbilled-unpaid {
+            background-color: #e0f2fe !important; /* Xanh nhạt */
+            color: #b91c1c !important; /* Chữ đỏ */
+        }
+        tr.row-unbilled-paid {
+            background-color: #ccfbf1 !important; /* Xanh ngọc nhạt */
+            color: #b91c1c !important; /* Chữ đỏ */
+        }
+        tr.row-billed-unpaid {
+            background-color: #f5ebe0 !important; /* Nâu nhạt */
+            color: #0f172a !important; /* Chữ đen */
+        }
+        tr.row-billed-paid {
+            background-color: #dcfce7 !important; /* Xanh nhạt (đã thanh toán) */
+            color: #0f172a !important; /* Chữ đen */
+        }
+
+        tr.row-unbilled-unpaid td.sticky-col-stt { background-color: #bae6fd !important; }
+        tr.row-unbilled-paid td.sticky-col-stt { background-color: #99f6e4 !important; }
+        tr.row-billed-unpaid td.sticky-col-stt { background-color: #ebd9c8 !important; }
+        tr.row-billed-paid td.sticky-col-stt { background-color: #bbf7d0 !important; }
+
+        tr.data-row:hover {
+            filter: brightness(0.97);
+        }
+
+        /* Compact inline inputs inside table */
+        .cell-input {
+            background-color: rgba(255, 255, 255, 0.78);
+            border: 1px solid rgba(148, 163, 184, 0.55);
+            border-radius: 6px;
+            padding: 4px 7px;
+            font-size: 12px;
+            color: inherit;
+            font-weight: 500;
+            transition: all 0.15s ease;
+        }
+        .cell-input:focus {
+            outline: none;
+            background-color: #ffffff;
+            border-color: #2563eb;
+            box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
+        }
+        .cell-input:disabled {
+            background-color: rgba(226, 232, 240, 0.65);
+            color: #64748b;
+            cursor: not-allowed;
+            border-style: dashed;
+        }
+
+        /* Toast notification animation */
+        @keyframes slideInRight {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .toast-item {
+            animation: slideInRight 0.25s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Toast Container (Replaces alert/confirm) -->
+    <div id="toastContainer" class="fixed bottom-4 right-4 z-[100] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Custom Confirm Modal -->
+    <div id="confirmModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[90] flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 border border-slate-200">
+            <div class="flex items-center gap-3 mb-3">
+                <div class="w-10 h-10 rounded-xl bg-red-100 text-red-600 flex items-center justify-center shrink-0">
+                    <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                </div>
+                <h3 id="confirmTitle" class="text-base font-bold text-slate-900">Xác nhận thao tác</h3>
+            </div>
+            <p id="confirmMessage" class="text-sm text-slate-600 mb-5 leading-relaxed">Bạn có chắc chắn muốn thực hiện thao tác này?</p>
+            <div class="flex items-center justify-end gap-2.5">
+                <button type="button" id="confirmCancelBtn" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">Hủy bỏ</button>
+                <button type="button" id="confirmOkBtn" class="px-4 py-2 rounded-xl text-xs font-semibold bg-red-600 hover:bg-red-700 text-white shadow-sm transition">Xác nhận</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- LOGIN / REGISTER OVERLAY SCREEN (SIMPLE USERNAME + PASSWORD, NO EMAIL) -->
+    <!-- ===================================================================== -->
+    <div id="authScreen" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 sm:p-8 border border-slate-200 my-auto">
+            <!-- Header Icon & Title -->
+            <div class="flex items-center justify-center w-14 h-14 rounded-2xl bg-blue-600 text-white mx-auto mb-3 shadow-lg shadow-blue-600/30">
+                <i data-lucide="briefcase" class="w-7 h-7"></i>
+            </div>
+            <h1 class="text-xl sm:text-2xl font-extrabold text-center text-slate-900 tracking-tight">Quản Lý Công Việc & Lương KD</h1>
+            <p class="text-xs sm:text-sm text-center text-slate-500 mt-1 mb-5">Hệ thống theo dõi hợp đồng, công nợ & tính lương/hoa hồng tự động theo từng người dùng</p>
+
+            <!-- Two Clear Tabs: Đăng nhập vs Đăng ký tài khoản -->
+            <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1.5 rounded-xl mb-5 border border-slate-200">
+                <button type="button" id="authTabLoginBtn" onclick="switchAuthTab('login')"
+                    class="py-2.5 px-3 rounded-lg text-xs sm:text-sm font-bold bg-white text-blue-700 shadow-sm transition flex items-center justify-center gap-1.5 cursor-pointer">
+                    <i data-lucide="log-in" class="w-4 h-4"></i>
+                    <span>Đăng nhập</span>
+                </button>
+                <button type="button" id="authTabRegisterBtn" onclick="switchAuthTab('register')"
+                    class="py-2.5 px-3 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1.5 cursor-pointer">
+                    <i data-lucide="user-plus" class="w-4 h-4"></i>
+                    <span>Đăng ký tài khoản</span>
+                </button>
+            </div>
+
+            <!-- Inline Error Alert -->
+            <div id="authErrorBox" class="hidden mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium flex items-start gap-2">
+                <i data-lucide="alert-circle" class="w-4 h-4 shrink-0 mt-0.5"></i>
+                <span id="authErrorText"></span>
+            </div>
+
+            <!-- TAB 1: LOGIN FORM -->
+            <form id="loginForm" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Tên đăng nhập (Username)</label>
+                    <input type="text" id="loginUsername" required autocomplete="username" placeholder="Nhập tên đăng nhập (VD: nguyenvana)"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Mật khẩu</label>
+                    <input type="password" id="loginPassword" required autocomplete="current-password" placeholder="Nhập mật khẩu của bạn"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                </div>
+
+                <button type="submit" id="loginSubmitBtn"
+                    class="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-md shadow-blue-600/20 transition flex items-center justify-center gap-2 text-sm cursor-pointer">
+                    <i data-lucide="log-in" class="w-4 h-4"></i>
+                    <span>Đăng Nhập & Vào Làm Việc</span>
+                </button>
+
+                <!-- Recent Accounts List -->
+                <div id="recentAccountsSection" class="hidden pt-3 border-t border-slate-100">
+                    <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-2 flex items-center gap-1">
+                        <i data-lucide="history" class="w-3.5 h-3.5 text-slate-400"></i>
+                        <span>Tài khoản đã đăng nhập gần đây:</span>
+                    </div>
+                    <div id="recentAccountsList" class="flex flex-wrap gap-1.5"></div>
+                </div>
+            </form>
+
+            <!-- TAB 2: REGISTER FORM (NO EMAIL REQUIRED) -->
+            <form id="registerForm" class="hidden space-y-3.5">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Tên đăng nhập (Viết liền không dấu) <span class="text-red-500">*</span></label>
+                    <input type="text" id="regUsername" required placeholder="VD: nguyenvana"
+                        oninput="this.value = this.value.toLowerCase().replace(/[^a-z0-9._-]/g, '')"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500">
+                    <p class="text-[11px] text-slate-400 mt-1">Dùng để phân biệt dữ liệu làm việc riêng của từng nhân viên.</p>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Tên hiển thị (Họ & Tên) <span class="text-red-500">*</span></label>
+                    <input type="text" id="regDisplayName" required placeholder="VD: Nguyễn Văn A"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Mật khẩu (Tối thiểu 4 ký tự) <span class="text-red-500">*</span></label>
+                    <input type="password" id="regPassword" required minlength="4" placeholder="Nhập mật khẩu tự chọn"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500">
+                </div>
+
+                <button type="submit" id="registerSubmitBtn"
+                    class="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-md shadow-emerald-600/20 transition flex items-center justify-center gap-2 text-sm mt-2 cursor-pointer">
+                    <i data-lucide="user-plus" class="w-4 h-4"></i>
+                    <span>Tạo Tài Khoản Ngay</span>
+                </button>
+            </form>
+
+            <div class="relative my-4">
+                <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-slate-200"></div></div>
+                <div class="relative flex justify-center text-[11px] uppercase"><span class="bg-white px-2 text-slate-400">Hoặc trải nghiệm nhanh</span></div>
+            </div>
+
+            <button id="quickDemoLoginBtn" type="button"
+                class="w-full py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl transition flex items-center justify-center gap-2 text-xs cursor-pointer">
+                <i data-lucide="sparkles" class="w-4 h-4 text-amber-500"></i>
+                <span>Vào nhanh tài khoản mẫu (kinhdoanh_vnpt)</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- GOOGLE DRIVE BACKUP MODAL                                             -->
+    <!-- ===================================================================== -->
+    <div id="driveModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 border border-slate-200">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                        <i data-lucide="hard-drive" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900">Đồng Bộ & Sao Lưu Google Drive</h3>
+                        <p class="text-xs text-slate-500">Lưu trữ file sao lưu JSON/Excel trực tiếp lên Google Drive cá nhân</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeModal('driveModal')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="space-y-4 mt-4">
+                <div class="p-3.5 rounded-xl bg-blue-50/70 border border-blue-100 text-xs text-slate-700 space-y-1.5">
+                    <p class="font-semibold text-blue-900 flex items-center gap-1.5">
+                        <i data-lucide="info" class="w-4 h-4 text-blue-600"></i>
+                        <span>Trạng thái lưu tự động:</span>
+                    </p>
+                    <p>Dữ liệu của bạn luôn được <strong>tự động lưu tức thì lên Đám mây (Cloud)</strong> mỗi khi nhập liệu hoặc trước khi đóng trình duyệt. Bạn có thể kết nối thêm Google Drive để xuất file dự phòng định kỳ.</p>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Google OAuth Client ID (Tùy chọn cho API Drive)</label>
+                    <input type="text" id="googleClientIdInput" placeholder="xxxxxxxxxxxx-xxxxxxxxxxxxxxxx.apps.googleusercontent.com"
+                        class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+                    <button type="button" onclick="saveGoogleDriveConfig()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold transition">
+                        Lưu cấu hình Client ID
+                    </button>
+                    <button type="button" onclick="syncToGoogleDriveNow()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition flex items-center gap-1.5">
+                        <i data-lucide="cloud-upload" class="w-4 h-4"></i>
+                        <span>Tải lên Google Drive ngay</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- ADD / EDIT CONTRACT MODAL                                             -->
+    <!-- ===================================================================== -->
+    <div id="recordModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-3xl w-full p-6 border border-slate-200 my-auto">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                        <i data-lucide="file-plus-2" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 id="recordModalTitle" class="text-base font-bold text-slate-900">Thêm Công Việc / Hợp Đồng Mới</h3>
+                        <p class="text-xs text-slate-500">Tự động tính lương đơn giá, hoa hồng và phân loại kỳ lương theo ngày tạo hợp đồng</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeModal('recordModal')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="recordForm" class="mt-4 space-y-4">
+                <input type="hidden" id="editRecordId">
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Ngày tạo hợp đồng <span class="text-red-500">*</span></label>
+                        <input type="date" id="fContractDate" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Loại dịch vụ <span class="text-red-500">*</span></label>
+                        <select id="fService" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Trạng thái hồ sơ</label>
+                        <select id="fDocStatus" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                            <option value="Đủ hồ sơ">Đủ hồ sơ</option>
+                            <option value="Thiếu hồ sơ">Thiếu hồ sơ</option>
+                            <option value="Chờ ký số">Chờ ký số</option>
+                            <option value="Đã bàn giao">Đã bàn giao</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">MST / Số CCCD <span class="text-red-500">*</span></label>
+                        <input type="text" id="fTaxId" required placeholder="VD: 1801234567" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Tên khách hàng / Đơn vị <span class="text-red-500">*</span></label>
+                        <input type="text" id="fCustomerName" required placeholder="Nhập đầy đủ tên công ty hoặc cá nhân" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Số điện thoại</label>
+                        <input type="text" id="fPhone" placeholder="VD: 0918xxxxxx" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Gói cước / Nội dung</label>
+                        <input type="text" id="fPackage" placeholder="VD: CA-3 năm, HDDT 500 số..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Phí DV trước thuế (VNĐ) <span class="text-red-500">*</span></label>
+                        <input type="number" id="fFeePreTax" required min="0" step="1000" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold text-blue-700 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <!-- Invoice & Payment Section -->
+                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Ngày xuất hóa đơn</label>
+                        <input type="date" id="fInvoiceDate" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Số hóa đơn</label>
+                        <input type="text" id="fInvoiceNo" placeholder="VD: 0001245" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Ngày thanh toán</label>
+                        <input type="date" id="fPaymentDate" onchange="onModalPaymentDateChange()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <!-- Salary & Commission Section -->
+                <div class="p-3.5 rounded-xl bg-amber-50/60 border border-amber-200/80 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">% Lương đơn giá (Mặc định 10%)</label>
+                        <input type="number" id="fUnitSalaryPct" min="0" max="100" step="0.5" value="10" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">% Hoa hồng (Chỉ nhập khi đã thanh toán)</label>
+                        <input type="number" id="fCommissionPct" min="0" max="100" step="0.5" value="0" disabled class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-slate-100 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        <p id="fCommissionHint" class="text-[11px] text-amber-700 mt-1">Chưa có ngày thanh toán: mặc định bằng 0%.</p>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Ghi chú bổ sung (Tùy chọn)</label>
+                    <input type="text" id="fNote" placeholder="Ghi chú thêm nếu cần..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                </div>
+
+                <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+                    <button type="button" onclick="closeModal('recordModal')" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">Hủy bỏ</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition flex items-center gap-1.5">
+                        <i data-lucide="save" class="w-4 h-4"></i>
+                        <span>Lưu Công Việc</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- TOP APPLICATION HEADER                                                -->
+    <!-- ===================================================================== -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+        <div class="max-w-[1600px] mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+            <!-- Left Brand -->
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-sm shrink-0">
+                    <i data-lucide="layers" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight">Quản Lý Công Việc & Lương KD</h1>
+                        <span id="autoSaveBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                            <span>Đã lưu tự động</span>
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 hidden sm:block">Theo dõi Hợp đồng • Xuất hóa đơn • Công nợ • Tính lương đơn giá & Hoa hồng</p>
+                </div>
+            </div>
+
+            <!-- Right User & Quick Actions -->
+            <div class="flex items-center gap-2 flex-wrap">
+                <!-- Export / Import Excel -->
+                <label class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer transition flex items-center gap-1.5" title="Nhập dữ liệu từ file Excel (.xlsx)">
+                    <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-emerald-600"></i>
+                    <span class="hidden md:inline">Nhập Excel</span>
+                    <input type="file" id="excelImportInput" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleExcelImport(event)">
+                </label>
+
+                <button type="button" onclick="exportToExcel()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer" title="Xuất dữ liệu ra file Excel (.xlsx)">
+                    <i data-lucide="download" class="w-3.5 h-3.5 text-blue-600"></i>
+                    <span class="hidden md:inline">Xuất Excel</span>
+                </button>
+
+                <button type="button" onclick="openModal('driveModal')" class="px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer" title="Cấu hình & sao lưu Google Drive">
+                    <i data-lucide="hard-drive" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">Google Drive</span>
+                </button>
+
+                <div class="h-5 w-px bg-slate-200 mx-0.5 hidden sm:block"></div>
+
+                <!-- User Info & Switch User -->
+                <div class="flex items-center gap-2">
+                    <div class="text-right hidden sm:block">
+                        <div id="userDisplayName" class="text-xs font-bold text-slate-800">Nhân viên KD</div>
+                        <div id="userDisplayId" class="text-[10px] text-slate-400 font-mono">@username</div>
+                    </div>
+                    <button type="button" onclick="handleLogout()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-red-50 text-slate-700 hover:text-red-600 border border-slate-200 hover:border-red-200 transition flex items-center gap-1.5 text-xs font-semibold cursor-pointer" title="Đăng xuất / Đổi tài khoản">
+                        <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                        <span>Đổi user</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- MAIN WORKSPACE CONTENT                                                -->
+    <!-- ===================================================================== -->
+    <main class="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-6 py-4 space-y-4">
+
+        <!-- 1. KPI SUMMARY CARDS (4 CARDS) -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <!-- Card 1: Total Revenue Pre-Tax -->
+            <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex items-center justify-between">
+                <div>
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Doanh thu trước thuế</div>
+                    <div id="kpiRevenue" class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1">0 ₫</div>
+                    <div id="kpiCountLabel" class="text-[11px] text-slate-500 mt-0.5">0 hợp đồng hiển thị</div>
+                </div>
+                <div class="w-11 h-11 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                    <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+                </div>
+            </div>
+
+            <!-- Card 2: Unit Salary (Lương đơn giá) -->
+            <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex items-center justify-between">
+                <div>
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Tổng lương đơn giá</div>
+                    <div id="kpiUnitSalary" class="text-lg sm:text-xl font-extrabold text-indigo-600 mt-1">0 ₫</div>
+                    <div id="kpiUnitSalaryHint" class="text-[11px] text-slate-500 mt-0.5">Tính theo hợp đồng tạo trong kỳ</div>
+                </div>
+                <div class="w-11 h-11 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                    <i data-lucide="wallet" class="w-5 h-5"></i>
+                </div>
+            </div>
+
+            <!-- Card 3: Commission (Hoa hồng) -->
+            <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex items-center justify-between">
+                <div>
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Tổng hoa hồng thực nhận</div>
+                    <div id="kpiCommission" class="text-lg sm:text-xl font-extrabold text-emerald-600 mt-1">0 ₫</div>
+                    <div id="kpiCommissionHint" class="text-[11px] text-slate-500 mt-0.5">Tính theo hóa đơn thanh toán trong kỳ</div>
+                </div>
+                <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                    <i data-lucide="award" class="w-5 h-5"></i>
+                </div>
+            </div>
+
+            <!-- Card 4: Total Income (Tổng thu nhập kỳ) -->
+            <div class="bg-gradient-to-br from-slate-800 to-slate-900 rounded-2xl p-4 text-white shadow-md flex items-center justify-between">
+                <div>
+                    <div id="kpiTotalIncomeTitle" class="text-[11px] font-bold uppercase tracking-wider text-slate-300">Tổng lương được nhận</div>
+                    <div id="kpiTotalIncome" class="text-lg sm:text-xl font-extrabold text-amber-300 mt-1">0 ₫</div>
+                    <div id="kpiTotalIncomeBreakdown" class="text-[11px] text-emerald-300 font-semibold mt-0.5">= Lương ĐG (0 ₫) + Hoa hồng (0 ₫)</div>
+                    <div id="kpiUnpaidDebt" class="text-[10px] text-slate-400 mt-0.5">Công nợ chưa thu: 0 ₫</div>
+                </div>
+                <div class="w-11 h-11 rounded-2xl bg-white/10 text-amber-300 flex items-center justify-center shrink-0">
+                    <i data-lucide="coins" class="w-5 h-5"></i>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. TOOLBAR: PAYROLL PERIOD SELECTOR + COMPACT FILTER BOX + COLOR LEGEND + ADD BUTTON -->
+        <section class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-xs flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2.5">
+                <!-- Add New Button -->
+                <button type="button" onclick="openAddRecordModal()" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5 cursor-pointer">
+                    <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                    <span>Thêm Công Việc</span>
+                </button>
+
+                <!-- Payroll Period Selector (Kỳ lương Tháng/Năm) + Live Net Salary Pill -->
+                <div class="flex flex-wrap items-center gap-2 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-xl">
+                    <div class="flex items-center gap-1.5">
+                        <i data-lucide="calendar-check" class="w-4 h-4 text-amber-600 shrink-0"></i>
+                        <label for="filterPayrollPeriod" class="text-xs font-bold text-amber-900 whitespace-nowrap">Kỳ lương:</label>
+                        <select id="filterPayrollPeriod" onchange="syncPayrollSelects('toolbar'); renderAll();" class="bg-white border border-amber-300 rounded-lg px-2 py-1 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                            <option value="ALL">Tất cả các kỳ</option>
+                        </select>
+                    </div>
+                    <div id="toolbarPayrollQuickSum" class="hidden sm:flex items-center gap-1.5 pl-2 border-l border-amber-300 text-xs">
+                        <span class="text-amber-800 font-medium">Lương nhận:</span>
+                        <span id="toolbarPayrollQuickAmount" class="font-extrabold text-emerald-700 bg-white px-2 py-0.5 rounded-lg border border-emerald-200 shadow-2xs">0 ₫</span>
+                    </div>
+                </div>
+
+                <!-- COMPACT FILTER POPOVER CONTAINER -->
+                <div class="relative" id="compactFilterWrapper">
+                    <button type="button" id="toggleFilterBtn" onclick="toggleFilterPopover()"
+                        class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300/80 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+                        <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-blue-600"></i>
+                        <span>Bộ Lọc Tìm Kiếm</span>
+                        <span id="activeFilterCountBadge" class="hidden px-1.5 py-0.2 rounded-full bg-blue-600 text-white text-[10px]">0</span>
+                        <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-500"></i>
+                    </button>
+
+                    <!-- Compact Filter Dropdown Box -->
+                    <div id="filterPopover" class="hidden absolute left-0 mt-2 w-[320px] sm:w-[400px] bg-white rounded-2xl shadow-2xl border border-slate-200 p-4 z-40 space-y-3">
+                        <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+                            <span class="text-xs font-extrabold text-slate-800 uppercase tracking-wider">Bộ Lọc Dữ Liệu Thu Gọn</span>
+                            <button type="button" onclick="resetAllFilters()" class="text-[11px] font-semibold text-blue-600 hover:underline">Đặt lại mặc định</button>
+                        </div>
+
+                        <!-- Payroll Period Inside Compact Filter + Live Breakdown Box -->
+                        <div class="p-2.5 rounded-xl bg-amber-50/90 border border-amber-200 space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <label for="filterPayrollPeriodPopover" class="text-[11px] font-bold text-amber-900 flex items-center gap-1">
+                                    <i data-lucide="calendar-check" class="w-3.5 h-3.5 text-amber-600"></i>
+                                    <span>Kỳ lương (Tháng/Năm):</span>
+                                </label>
+                                <select id="filterPayrollPeriodPopover" onchange="syncPayrollSelects('popover'); renderAll();"
+                                    class="bg-white border border-amber-300 rounded-lg px-2 py-1 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                    <option value="ALL">Tất cả các kỳ</option>
+                                </select>
+                            </div>
+                            <!-- Live Calculation Breakdown inside Filter Popover -->
+                            <div class="bg-white rounded-lg p-2 border border-amber-200/80 text-[11px] space-y-1">
+                                <div class="flex items-center justify-between text-slate-600">
+                                    <span>Lương đơn giá:</span>
+                                    <span id="popoverUnitSalaryVal" class="font-bold text-indigo-600">0 ₫</span>
+                                </div>
+                                <div class="flex items-center justify-between text-slate-600">
+                                    <span>Hoa hồng thực nhận:</span>
+                                    <span id="popoverCommissionVal" class="font-bold text-emerald-600">0 ₫</span>
+                                </div>
+                                <div class="pt-1 border-t border-slate-100 flex items-center justify-between text-xs font-extrabold text-slate-900">
+                                    <span>Tổng lương được nhận:</span>
+                                    <span id="popoverTotalIncomeVal" class="text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200">0 ₫</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tìm nhanh (Tên KH, MST, Số HĐ, SĐT)</label>
+                            <input type="text" id="filterKeyword" oninput="renderAll()" placeholder="Nhập từ khóa tìm kiếm..."
+                                class="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Loại dịch vụ</label>
+                                <select id="filterService" onchange="renderAll()" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs bg-white focus:outline-none">
+                                    <option value="ALL">Tất cả dịch vụ</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Trạng thái hồ sơ</label>
+                                <select id="filterDocStatus" onchange="renderAll()" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs bg-white focus:outline-none">
+                                    <option value="ALL">Tất cả hồ sơ</option>
+                                    <option value="Đủ hồ sơ">Đủ hồ sơ</option>
+                                    <option value="Thiếu hồ sơ">Thiếu hồ sơ</option>
+                                    <option value="Chờ ký số">Chờ ký số</option>
+                                    <option value="Đã bàn giao">Đã bàn giao</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Xuất hóa đơn</label>
+                                <select id="filterInvoiceStatus" onchange="renderAll()" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs bg-white focus:outline-none">
+                                    <option value="ALL">Tất cả</option>
+                                    <option value="UNBILLED">Chưa xuất HĐ (Chữ đỏ)</option>
+                                    <option value="BILLED">Đã xuất HĐ (Chữ đen)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Thanh toán</label>
+                                <select id="filterPaymentStatus" onchange="renderAll()" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs bg-white focus:outline-none">
+                                    <option value="ALL">Tất cả</option>
+                                    <option value="UNPAID">Chưa thanh toán</option>
+                                    <option value="PAID">Đã thanh toán</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="pt-2 border-t border-slate-100 flex justify-end">
+                            <button type="button" onclick="toggleFilterPopover(false)" class="px-3.5 py-1.5 rounded-xl bg-slate-800 text-white text-xs font-semibold">Áp dụng & Đóng</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Color Legend (Ghi chú bằng màu hàng & màu chữ) -->
+            <div class="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+                <span class="text-slate-500">Chú thích màu:</span>
+                <span class="px-2 py-1 rounded-lg border border-sky-300" style="background-color:#e0f2fe; color:#b91c1c;">Chưa xuất HĐ (Chữ đỏ • Xanh nhạt)</span>
+                <span class="px-2 py-1 rounded-lg border border-amber-300" style="background-color:#f5ebe0; color:#0f172a;">Đã xuất HĐ - Chưa TT (Chữ đen • Nâu nhạt)</span>
+                <span class="px-2 py-1 rounded-lg border border-emerald-300" style="background-color:#dcfce7; color:#0f172a;">Đã xuất HĐ - Đã TT (Chữ đen • Xanh nhạt)</span>
+            </div>
+        </section>
+
+        <!-- Payroll Rule Banner (Visible when a specific Month/Year payroll period is selected) -->
+        <div id="payrollRuleBanner" class="hidden bg-gradient-to-r from-indigo-50 via-blue-50 to-emerald-50 border border-indigo-200 rounded-2xl px-4 py-3 text-xs text-indigo-950 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
+            <div class="flex items-start sm:items-center gap-2.5">
+                <div class="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+                    <i data-lucide="calculator" class="w-4 h-4"></i>
+                </div>
+                <div class="space-y-0.5">
+                    <div id="payrollRuleText">Đang xem kỳ lương...</div>
+                    <div class="text-[11px] text-slate-600">HĐ tạo trong tháng tính <strong>Lương ĐG + Hoa hồng</strong> (nếu TT trong tháng) • HĐ kỳ trước TT trong tháng này chỉ tính <strong>Hoa hồng</strong>.</div>
+                </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 bg-white px-3 py-2 rounded-xl border border-indigo-200 shadow-2xs">
+                <span class="text-[11px] font-semibold text-slate-600">Tổng lương nhận kỳ <strong id="bannerPeriodLabel" class="text-indigo-700"></strong>:</span>
+                <span id="bannerFormulaBreakdown" class="text-[11px] font-bold text-slate-700">0 ₫ + 0 ₫ =</span>
+                <span id="bannerTotalNetSalary" class="text-sm font-extrabold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-lg border border-emerald-200">0 ₫</span>
+            </div>
+        </div>
+
+        <!-- 3. MAIN DATA TABLE -->
+        <section class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+            <div class="table-scroll-container overflow-x-auto max-h-[68vh]">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead class="sticky-thead">
+                        <tr>
+                            <th class="sticky-col-stt px-3 py-3 font-bold text-center border-r border-slate-700 w-12">STT</th>
+                            <th class="px-3 py-3 font-bold border-r border-slate-700">Ngày tạo HĐ</th>
+                            <th class="px-3 py-3 font-bold border-r border-slate-700 text-center">Kỳ lương (T/N)</th>
+                            <th class="px-3 py-3 font-bold border-r border-slate-700">Trạng thái hồ sơ</th>
+                            <th class="px-3 py-3 font-bold border-r border-slate-700">Loại dịch vụ</th>
+                            <th class="px-3 py-3 font-bold border-r border-slate-700">MST / CCCD</th>
+                            <th class="px-3 py-3 font-bold border-r border-slate-700 min-w-[200px]">Tên khách hàng</th>
+                            <th class="px-3 py-3 font-bold border-r border-slate-700">Số điện thoại</th>
+                            <th class="px-3 py-3 font-bold border-r border-slate-700 min-w-[130px]">Gói cước</th>
+                            <th class="px-3 py-3 font-bold border-r border-slate-700 text-right">Phí DV trước thuế</th>
+                            <th class="px-3 py-3 font-bold border-r border-slate-700">Ngày xuất HĐ</th>
+                            <th class="px-3 py-3 font-bold border-r border-slate-700">Số hóa đơn</th>
+                            <th class="px-3 py-3 font-bold border-r border-slate-700">Ngày thanh toán</th>
+                            <th class="px-3 py-3 font-bold border-r border-slate-700 text-center">Thanh toán</th>
+                            <th class="px-3 py-3 font-bold border-r border-slate-700 text-center">% Lương ĐG</th>
+                            <th class="px-3 py-3 font-bold border-r border-slate-700 text-right">Lương đơn giá</th>
+                            <th class="px-3 py-3 font-bold border-r border-slate-700 text-center">% Hoa hồng</th>
+                            <th class="px-3 py-3 font-bold border-r border-slate-700 text-right">Hoa hồng</th>
+                            <th class="px-3 py-3 font-bold text-center">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody id="recordsTableBody" class="divide-y divide-slate-300/70">
+                        <!-- Rendered dynamically -->
+                    </tbody>
+                    <tfoot id="recordsTableFooter" class="bg-slate-900 text-white font-bold text-xs sticky bottom-0 z-20">
+                        <!-- Totals rendered dynamically -->
+                    </tfoot>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- FIREBASE & APPLICATION LOGIC                                          -->
+    <!-- ===================================================================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // =========================================================================
+        // 1. FIREBASE SETUP & GLOBAL STATE
+        // =========================================================================
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'vnpt-worklog-payroll-app';
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let activeUsername = '';
+        let activeProfileName = '';
+        let unsubscribeSnapshot = null;
+        let autoSaveTimer = null;
+        let isSaving = false;
+
+        try {
+            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+            }
+        } catch (err) {
+            console.warn("Firebase init fallback to local mode:", err);
+        }
+
+        const SESSION_STORAGE_KEY = 'vnpt_worklog_active_session_v3';
+        const RECENT_ACCOUNTS_KEY = 'vnpt_worklog_recent_accounts_v3';
+        const LOCAL_USERS_FALLBACK_KEY = 'vnpt_worklog_local_users_v3';
+
+        const DEFAULT_SERVICES = [
+            "VNPT-CA (Chữ ký số)",
+            "VNPT-Invoice (Hóa đơn điện tử)",
+            "VNPT-BHXH",
+            "VNPT-Contract (Hợp đồng điện tử)",
+            "VNPT-POS / SmartCA",
+            "FiberVNN / Internet",
+            "Dịch vụ số khác"
+        ];
+
+        // Sample records modeled after the Excel spreadsheet
+        const SAMPLE_RECORDS = [
+            {
+                id: "rec_101",
+                contractDate: "2026-10-05",
+                docStatus: "Đủ hồ sơ",
+                service: "VNPT-CA (Chữ ký số)",
+                taxId: "1801567890",
+                customerName: "Công ty TNHH Thương Mại Tây Đô",
+                phone: "0918234567",
+                packageName: "CA-OID 3 năm",
+                feePreTax: 1800000,
+                invoiceDate: "2026-10-06",
+                invoiceNo: "0001421",
+                paymentDate: "2026-10-12",
+                unitSalaryPct: 10,
+                commissionPct: 15,
+                note: "Đã hoàn tất"
+            },
+            {
+                id: "rec_102",
+                contractDate: "2026-10-18",
+                docStatus: "Đủ hồ sơ",
+                service: "VNPT-Invoice (Hóa đơn điện tử)",
+                taxId: "1801678912",
+                customerName: "Công ty CP Xây Dựng Cần Thơ",
+                phone: "0907888999",
+                packageName: "HDDT 1.000 số",
+                feePreTax: 1200000,
+                invoiceDate: "2026-10-20",
+                invoiceNo: "0001489",
+                paymentDate: "2026-11-04",
+                unitSalaryPct: 10,
+                commissionPct: 12,
+                note: "Khách thanh toán sang tháng 11"
+            },
+            {
+                id: "rec_103",
+                contractDate: "2026-11-08",
+                docStatus: "Đủ hồ sơ",
+                service: "VNPT-BHXH",
+                taxId: "1801789456",
+                customerName: "Doanh Nghiệp Tư Nhân Minh Phát",
+                phone: "0939112233",
+                packageName: "IVAN 3 năm",
+                feePreTax: 1100000,
+                invoiceDate: "2026-11-09",
+                invoiceNo: "0001530",
+                paymentDate: "",
+                unitSalaryPct: 10,
+                commissionPct: 0,
+                note: "Chờ khách chuyển khoản"
+            },
+            {
+                id: "rec_104",
+                contractDate: "2026-11-15",
+                docStatus: "Thiếu hồ sơ",
+                service: "VNPT-CA (Chữ ký số)",
+                taxId: "1801899111",
+                customerName: "Hộ Kinh Doanh Hoàng Gia",
+                phone: "0945667788",
+                packageName: "SmartCA 12 tháng",
+                feePreTax: 650000,
+                invoiceDate: "",
+                invoiceNo: "",
+                paymentDate: "",
+                unitSalaryPct: 10,
+                commissionPct: 0,
+                note: "Chưa xuất hóa đơn"
+            }
+        ];
+
+        const appState = {
+            records: [],
+            services: [...DEFAULT_SERVICES],
+            googleClientId: ""
+        };
+
+        // =========================================================================
+        // 2. UI HELPERS: TOASTS, MODALS, FORMATTING
+        // =========================================================================
+        window.showToast = function(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            if (!container) return;
+
+            const styles = {
+                success: 'bg-emerald-600 text-white border-emerald-700',
+                error: 'bg-red-600 text-white border-red-700',
+                warning: 'bg-amber-500 text-white border-amber-600',
+                info: 'bg-slate-800 text-white border-slate-900'
+            };
+
+            const toast = document.createElement('div');
+            toast.className = `toast-item pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-xs font-semibold flex items-center justify-between gap-3 ${styles[type] || styles.info}`;
+            toast.innerHTML = `
+                <span>${message}</span>
+                <button type="button" class="opacity-75 hover:opacity-100 text-white font-bold" onclick="this.parentElement.remove()">✕</button>
+            `;
+            container.appendChild(toast);
+            setTimeout(() => {
+                if (toast.parentElement) toast.remove();
+            }, 4000);
+        };
+
+        window.showConfirmDialog = function(title, message) {
+            return new Promise((resolve) => {
+                const modal = document.getElementById('confirmModal');
+                document.getElementById('confirmTitle').textContent = title;
+                document.getElementById('confirmMessage').textContent = message;
+                modal.classList.remove('hidden');
+
+                const okBtn = document.getElementById('confirmOkBtn');
+                const cancelBtn = document.getElementById('confirmCancelBtn');
+
+                const cleanup = (result) => {
+                    modal.classList.add('hidden');
+                    okBtn.onclick = null;
+                    cancelBtn.onclick = null;
+                    resolve(result);
+                };
+
+                okBtn.onclick = () => cleanup(true);
+                cancelBtn.onclick = () => cleanup(false);
+            });
+        };
+
+        window.openModal = function(id) {
+            const el = document.getElementById(id);
+            if (el) el.classList.remove('hidden');
+        };
+
+        window.closeModal = function(id) {
+            const el = document.getElementById(id);
+            if (el) el.classList.add('hidden');
+        };
+
+        function formatCurrency(num) {
+            const val = Number(num) || 0;
+            return val.toLocaleString('vi-VN') + ' ₫';
+        }
+
+        function formatDateVN(isoDate) {
+            if (!isoDate) return '';
+            const parts = String(isoDate).split('-');
+            if (parts.length !== 3) return isoDate;
+            return `${parts[2]}/${parts[1]}/${parts[0]}`;
+        }
+
+        function getMonthYearFromDate(isoDate) {
+            if (!isoDate || typeof isoDate !== 'string' || isoDate.length < 7) return '';
+            const [year, month] = isoDate.split('-');
+            if (!year || !month) return '';
+            return `${month}/${year}`; // e.g., "10/2026"
+        }
+
+        function updateSaveBadge(status, label) {
+            const badge = document.getElementById('autoSaveBadge');
+            if (!badge) return;
+            if (status === 'saving') {
+                badge.className = "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200";
+                badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping"></span><span>${label}</span>`;
+            } else if (status === 'error') {
+                badge.className = "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-red-50 text-red-700 border border-red-200";
+                badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-red-500"></span><span>${label}</span>`;
+            } else {
+                badge.className = "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200";
+                badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span><span>${label}</span>`;
+            }
+        }
+
+        // =========================================================================
+        // 3. AUTHENTICATION (USERNAME + PASSWORD, NO EMAIL) & AUTO-SAVE
+        // =========================================================================
+        function normalizeUsername(raw) {
+            return String(raw || '')
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/đ/g, 'd')
+                .replace(/Đ/g, 'D')
+                .toLowerCase()
+                .replace(/[^a-z0-9._-]/g, '')
+                .trim();
+        }
+
+        function showAuthError(msg) {
+            const box = document.getElementById('authErrorBox');
+            const text = document.getElementById('authErrorText');
+            if (!msg) {
+                box.classList.add('hidden');
+                return;
+            }
+            text.textContent = msg;
+            box.classList.remove('hidden');
+        }
+
+        window.switchAuthTab = function(tab) {
+            showAuthError('');
+            const loginTabBtn = document.getElementById('authTabLoginBtn');
+            const regTabBtn = document.getElementById('authTabRegisterBtn');
+            const loginForm = document.getElementById('loginForm');
+            const regForm = document.getElementById('registerForm');
+
+            if (tab === 'register') {
+                regTabBtn.className = "py-2.5 px-3 rounded-lg text-xs sm:text-sm font-bold bg-white text-emerald-700 shadow-sm transition flex items-center justify-center gap-1.5 cursor-pointer";
+                loginTabBtn.className = "py-2.5 px-3 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1.5 cursor-pointer";
+                loginForm.classList.add('hidden');
+                regForm.classList.remove('hidden');
+                document.getElementById('regUsername').focus();
+            } else {
+                loginTabBtn.className = "py-2.5 px-3 rounded-lg text-xs sm:text-sm font-bold bg-white text-blue-700 shadow-sm transition flex items-center justify-center gap-1.5 cursor-pointer";
+                regTabBtn.className = "py-2.5 px-3 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1.5 cursor-pointer";
+                regForm.classList.add('hidden');
+                loginForm.classList.remove('hidden');
+                document.getElementById('loginUsername').focus();
+            }
+            if (window.lucide) window.lucide.createIcons();
+        };
+
+        function getRecentAccounts() {
+            try {
+                return JSON.parse(localStorage.getItem(RECENT_ACCOUNTS_KEY) || '[]');
+            } catch {
+                return [];
+            }
+        }
+
+        function saveRecentAccount(username, displayName) {
+            const list = getRecentAccounts().filter(item => item.username !== username);
+            list.unshift({ username, displayName });
+            localStorage.setItem(RECENT_ACCOUNTS_KEY, JSON.stringify(list.slice(0, 6)));
+            renderRecentAccounts();
+        }
+
+        function renderRecentAccounts() {
+            const list = getRecentAccounts();
+            const section = document.getElementById('recentAccountsSection');
+            const container = document.getElementById('recentAccountsList');
+            if (!section || !container) return;
+
+            if (list.length === 0) {
+                section.classList.add('hidden');
+                return;
+            }
+
+            section.classList.remove('hidden');
+            container.innerHTML = list.map(acc => `
+                <button type="button" onclick="quickFillLogin('${acc.username}')"
+                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 border border-slate-200 hover:border-blue-300 text-xs font-medium transition cursor-pointer">
+                    <span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
+                    <span>${acc.displayName}</span>
+                    <span class="text-[10px] text-slate-400 font-mono">(@${acc.username})</span>
+                </button>
+            `).join('');
+        }
+
+        window.quickFillLogin = function(username) {
+            switchAuthTab('login');
+            document.getElementById('loginUsername').value = username;
+            document.getElementById('loginPassword').focus();
+        };
+
+        async function authenticateFirebase() {
+            if (!auth) return null;
+            if (auth.currentUser) return auth.currentUser;
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                    return cred.user;
+                } else {
+                    const cred = await signInAnonymously(auth);
+                    return cred.user;
+                }
+            } catch (error) {
+                console.error("Firebase Auth error:", error);
+                return null;
+            }
+        }
+
+        function getUserAccountDocRef(username) {
+            const safeUser = normalizeUsername(username) || 'default_user';
+            return doc(db, 'artifacts', appId, 'public', 'data', 'users', safeUser);
+        }
+
+        function getLocalUsersStore() {
+            try {
+                return JSON.parse(localStorage.getItem(LOCAL_USERS_FALLBACK_KEY) || '{}');
+            } catch {
+                return {};
+            }
+        }
+
+        function setLocalUsersStore(store) {
+            localStorage.setItem(LOCAL_USERS_FALLBACK_KEY, JSON.stringify(store));
+        }
+
+        // Register New Account
+        document.getElementById('registerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            showAuthError('');
+
+            const username = normalizeUsername(document.getElementById('regUsername').value);
+            const displayName = document.getElementById('regDisplayName').value.trim();
+            const password = document.getElementById('regPassword').value;
+
+            if (!username || username.length < 3) {
+                showAuthError('Tên đăng nhập phải có ít nhất 3 ký tự chữ hoặc số (viết liền không dấu).');
+                return;
+            }
+            if (!displayName) {
+                showAuthError('Vui lòng nhập Tên hiển thị của bạn.');
+                return;
+            }
+            if (!password || password.length < 4) {
+                showAuthError('Mật khẩu phải có tối thiểu 4 ký tự.');
+                return;
+            }
+
+            const regBtn = document.getElementById('registerSubmitBtn');
+            const origHtml = regBtn.innerHTML;
+            regBtn.disabled = true;
+            regBtn.innerHTML = `<span>Đang tạo tài khoản...</span>`;
+
+            try {
+                currentUser = await authenticateFirebase();
+                const initialRecords = JSON.parse(JSON.stringify(SAMPLE_RECORDS));
+                const initialServices = [...DEFAULT_SERVICES];
+
+                if (currentUser && db) {
+                    const userDocRef = getUserAccountDocRef(username);
+                    const existingSnap = await getDoc(userDocRef);
+
+                    if (existingSnap.exists()) {
+                        showAuthError(`Tên đăng nhập "@${username}" đã tồn tại! Vui lòng chọn tên khác hoặc đăng nhập.`);
+                        regBtn.disabled = false;
+                        regBtn.innerHTML = origHtml;
+                        return;
+                    }
+
+                    await setDoc(userDocRef, {
+                        username,
+                        displayName,
+                        password,
+                        records: initialRecords,
+                        services: initialServices,
+                        googleClientId: "",
+                        createdAt: new Date().toISOString(),
+                        updatedAt: new Date().toISOString()
+                    });
+                } else {
+                    const store = getLocalUsersStore();
+                    if (store[username]) {
+                        showAuthError(`Tên đăng nhập "@${username}" đã tồn tại! Vui lòng chọn tên khác.`);
+                        regBtn.disabled = false;
+                        regBtn.innerHTML = origHtml;
+                        return;
+                    }
+                    store[username] = {
+                        username,
+                        displayName,
+                        password,
+                        records: initialRecords,
+                        services: initialServices,
+                        googleClientId: ""
+                    };
+                    setLocalUsersStore(store);
+                }
+
+                localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ username, displayName }));
+                saveRecentAccount(username, displayName);
+                await enterWorkspace(username, displayName, initialRecords, initialServices, "");
+                showToast(`Tạo tài khoản "@${username}" thành công!`, 'success');
+            } catch (err) {
+                console.error("Registration error:", err);
+                showAuthError('Không thể tạo tài khoản lúc này. Vui lòng thử lại.');
+            } finally {
+                regBtn.disabled = false;
+                regBtn.innerHTML = origHtml;
+                if (window.lucide) window.lucide.createIcons();
+            }
+        });
+
+        // Login Existing Account
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            showAuthError('');
+
+            const username = normalizeUsername(document.getElementById('loginUsername').value);
+            const password = document.getElementById('loginPassword').value;
+
+            if (!username || !password) {
+                showAuthError('Vui lòng nhập đầy đủ Tên đăng nhập và Mật khẩu.');
+                return;
+            }
+
+            const loginBtn = document.getElementById('loginSubmitBtn');
+            const origHtml = loginBtn.innerHTML;
+            loginBtn.disabled = true;
+            loginBtn.innerHTML = `<span>Đang đăng nhập...</span>`;
+
+            try {
+                currentUser = await authenticateFirebase();
+
+                if (currentUser && db) {
+                    const userDocRef = getUserAccountDocRef(username);
+                    const snap = await getDoc(userDocRef);
+
+                    if (!snap.exists()) {
+                        showAuthError(`Tài khoản "@${username}" chưa tồn tại. Hãy chuyển sang tab "Đăng ký tài khoản" để tạo mới!`);
+                        loginBtn.disabled = false;
+                        loginBtn.innerHTML = origHtml;
+                        return;
+                    }
+
+                    const userData = snap.data();
+                    if (String(userData.password) !== String(password)) {
+                        showAuthError('Mật khẩu không chính xác. Vui lòng kiểm tra lại!');
+                        loginBtn.disabled = false;
+                        loginBtn.innerHTML = origHtml;
+                        return;
+                    }
+
+                    const displayName = userData.displayName || username;
+                    localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ username, displayName }));
+                    saveRecentAccount(username, displayName);
+                    await enterWorkspace(
+                        username,
+                        displayName,
+                        userData.records || [],
+                        userData.services || [...DEFAULT_SERVICES],
+                        userData.googleClientId || ""
+                    );
+                    showToast(`Xin chào ${displayName}! Dữ liệu đã được tải đồng bộ.`, 'success');
+                } else {
+                    const store = getLocalUsersStore();
+                    const userData = store[username];
+                    if (!userData) {
+                        showAuthError(`Tài khoản "@${username}" chưa tồn tại. Hãy nhấn "Đăng ký tài khoản" để tạo mới!`);
+                        loginBtn.disabled = false;
+                        loginBtn.innerHTML = origHtml;
+                        return;
+                    }
+                    if (String(userData.password) !== String(password)) {
+                        showAuthError('Mật khẩu không chính xác.');
+                        loginBtn.disabled = false;
+                        loginBtn.innerHTML = origHtml;
+                        return;
+                    }
+                    localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ username, displayName: userData.displayName }));
+                    saveRecentAccount(username, userData.displayName);
+                    await enterWorkspace(username, userData.displayName, userData.records || [], userData.services || [...DEFAULT_SERVICES], "");
+                }
+            } catch (err) {
+                console.error("Login error:", err);
+                showAuthError('Lỗi khi đăng nhập. Vui lòng thử lại.');
+            } finally {
+                loginBtn.disabled = false;
+                loginBtn.innerHTML = origHtml;
+                if (window.lucide) window.lucide.createIcons();
+            }
+        });
+
+        // Quick Demo Login
+        document.getElementById('quickDemoLoginBtn').addEventListener('click', async () => {
+            showAuthError('');
+            const demoUser = 'kinhdoanh_vnpt';
+            const demoDisplay = 'Kinh Doanh VNPT (Mẫu)';
+            currentUser = await authenticateFirebase();
+
+            if (currentUser && db) {
+                const userDocRef = getUserAccountDocRef(demoUser);
+                const snap = await getDoc(userDocRef);
+                if (snap.exists()) {
+                    const d = snap.data();
+                    localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ username: demoUser, displayName: d.displayName || demoDisplay }));
+                    saveRecentAccount(demoUser, d.displayName || demoDisplay);
+                    await enterWorkspace(demoUser, d.displayName || demoDisplay, d.records || [], d.services || [...DEFAULT_SERVICES], d.googleClientId || "");
+                } else {
+                    const initRecs = JSON.parse(JSON.stringify(SAMPLE_RECORDS));
+                    await setDoc(userDocRef, {
+                        username: demoUser,
+                        displayName: demoDisplay,
+                        password: '1234',
+                        records: initRecs,
+                        services: [...DEFAULT_SERVICES],
+                        googleClientId: "",
+                        createdAt: new Date().toISOString(),
+                        updatedAt: new Date().toISOString()
+                    });
+                    localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ username: demoUser, displayName: demoDisplay }));
+                    saveRecentAccount(demoUser, demoDisplay);
+                    await enterWorkspace(demoUser, demoDisplay, initRecs, [...DEFAULT_SERVICES], "");
+                }
+            } else {
+                const initRecs = JSON.parse(JSON.stringify(SAMPLE_RECORDS));
+                localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ username: demoUser, displayName: demoDisplay }));
+                saveRecentAccount(demoUser, demoDisplay);
+                await enterWorkspace(demoUser, demoDisplay, initRecs, [...DEFAULT_SERVICES], "");
+            }
+            showToast('Đã vào tài khoản mẫu (kinhdoanh_vnpt / MK: 1234).', 'success');
+        });
+
+        async function enterWorkspace(username, displayName, records, services, googleClientId) {
+            activeUsername = username;
+            activeProfileName = displayName;
+
+            appState.records = Array.isArray(records) ? records : [];
+            appState.services = Array.isArray(services) && services.length ? services : [...DEFAULT_SERVICES];
+            appState.googleClientId = googleClientId || "";
+
+            document.getElementById('userDisplayName').textContent = activeProfileName;
+            document.getElementById('userDisplayId').textContent = `@${activeUsername}`;
+            document.getElementById('googleClientIdInput').value = appState.googleClientId;
+            document.getElementById('authScreen').classList.add('hidden');
+
+            if (currentUser && db) {
+                const userDocRef = getUserAccountDocRef(activeUsername);
+                if (unsubscribeSnapshot) unsubscribeSnapshot();
+                unsubscribeSnapshot = onSnapshot(userDocRef, (snapshot) => {
+                    if (snapshot.exists() && !isSaving) {
+                        const remote = snapshot.data();
+                        if (Array.isArray(remote.records)) {
+                            appState.records = remote.records;
+                            appState.services = remote.services || appState.services;
+                            populatePayrollPeriods();
+                            renderAll();
+                        }
+                    }
+                }, (err) => {
+                    console.error("Snapshot error:", err);
+                });
+                updateSaveBadge('saved', 'Đã lưu đám mây');
+            } else {
+                updateSaveBadge('saved', 'Đã lưu cục bộ');
+            }
+
+            populateServiceSelects();
+            populatePayrollPeriods();
+            renderAll();
+        }
+
+        function scheduleAutoSave() {
+            updateSaveBadge('saving', 'Đang lưu...');
+            if (autoSaveTimer) clearTimeout(autoSaveTimer);
+            autoSaveTimer = setTimeout(() => {
+                saveDataToCloud(false);
+            }, 450);
+        }
+
+        async function saveDataToCloud(immediate = false) {
+            if (!activeUsername) return;
+
+            // Mirror to local storage safety net
+            const store = getLocalUsersStore();
+            store[activeUsername] = {
+                ...(store[activeUsername] || {}),
+                username: activeUsername,
+                displayName: activeProfileName,
+                records: appState.records,
+                services: appState.services,
+                googleClientId: appState.googleClientId || ""
+            };
+            setLocalUsersStore(store);
+
+            if (!db || !currentUser) {
+                updateSaveBadge('saved', 'Đã lưu cục bộ');
+                return;
+            }
+
+            isSaving = true;
+            updateSaveBadge('saving', 'Đang lưu Cloud...');
+            try {
+                const docRef = getUserAccountDocRef(activeUsername);
+                await setDoc(docRef, {
+                    username: activeUsername,
+                    displayName: activeProfileName,
+                    records: appState.records,
+                    services: appState.services,
+                    googleClientId: appState.googleClientId || "",
+                    updatedAt: new Date().toISOString()
+                }, { merge: true });
+
+                const nowStr = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                updateSaveBadge('saved', `Đã lưu lúc ${nowStr}`);
+            } catch (err) {
+                console.error("Cloud save failed:", err);
+                updateSaveBadge('error', 'Lỗi lưu Cloud');
+            } finally {
+                setTimeout(() => { isSaving = false; }, 250);
+            }
+        }
+
+        window.addEventListener('beforeunload', () => {
+            if (autoSaveTimer) {
+                clearTimeout(autoSaveTimer);
+                saveDataToCloud(true);
+            }
+        });
+
+        window.handleLogout = function() {
+            if (autoSaveTimer) {
+                clearTimeout(autoSaveTimer);
+                saveDataToCloud(true);
+            }
+            if (unsubscribeSnapshot) unsubscribeSnapshot();
+            localStorage.removeItem(SESSION_STORAGE_KEY);
+            activeUsername = '';
+            activeProfileName = '';
+            document.getElementById('loginPassword').value = '';
+            renderRecentAccounts();
+            switchAuthTab('login');
+            document.getElementById('authScreen').classList.remove('hidden');
+            showToast('Đã đăng xuất. Bạn có thể đổi tài khoản hoặc đăng ký mới.', 'info');
+        };
+
+        async function restoreSessionOnBoot() {
+            renderRecentAccounts();
+            try {
+                const savedSession = JSON.parse(localStorage.getItem(SESSION_STORAGE_KEY) || 'null');
+                if (savedSession && savedSession.username) {
+                    currentUser = await authenticateFirebase();
+                    if (currentUser && db) {
+                        const snap = await getDoc(getUserAccountDocRef(savedSession.username));
+                        if (snap.exists()) {
+                            const d = snap.data();
+                            await enterWorkspace(
+                                savedSession.username,
+                                d.displayName || savedSession.displayName,
+                                d.records || [],
+                                d.services || [...DEFAULT_SERVICES],
+                                d.googleClientId || ""
+                            );
+                            return;
+                        }
+                    } else {
+                        const store = getLocalUsersStore();
+                        if (store[savedSession.username]) {
+                            const d = store[savedSession.username];
+                            await enterWorkspace(savedSession.username, d.displayName, d.records || [], d.services || [...DEFAULT_SERVICES], "");
+                            return;
+                        }
+                    }
+                }
+            } catch (e) {
+                console.warn("Session restore skipped:", e);
+            }
+        }
+
+        // =========================================================================
+        // 4. COMPACT FILTER POPOVER & PAYROLL PERIOD LOGIC
+        // =========================================================================
+        window.toggleFilterPopover = function(forceState) {
+            const pop = document.getElementById('filterPopover');
+            if (!pop) return;
+            if (typeof forceState === 'boolean') {
+                pop.classList.toggle('hidden', !forceState);
+            } else {
+                pop.classList.toggle('hidden');
+            }
+        };
+
+        // Close filter popover when clicking outside
+        document.addEventListener('click', (e) => {
+            const wrapper = document.getElementById('compactFilterWrapper');
+            const pop = document.getElementById('filterPopover');
+            if (wrapper && pop && !wrapper.contains(e.target)) {
+                pop.classList.add('hidden');
+            }
+        });
+
+        window.resetAllFilters = function() {
+            document.getElementById('filterPayrollPeriod').value = 'ALL';
+            const popSelect = document.getElementById('filterPayrollPeriodPopover');
+            if (popSelect) popSelect.value = 'ALL';
+            document.getElementById('filterKeyword').value = '';
+            document.getElementById('filterService').value = 'ALL';
+            document.getElementById('filterDocStatus').value = 'ALL';
+            document.getElementById('filterInvoiceStatus').value = 'ALL';
+            document.getElementById('filterPaymentStatus').value = 'ALL';
+            renderAll();
+        };
+
+        window.syncPayrollSelects = function(source) {
+            const toolbarSel = document.getElementById('filterPayrollPeriod');
+            const popoverSel = document.getElementById('filterPayrollPeriodPopover');
+            if (!toolbarSel || !popoverSel) return;
+            if (source === 'toolbar') {
+                popoverSel.value = toolbarSel.value;
+            } else {
+                toolbarSel.value = popoverSel.value;
+            }
+        };
+
+        function populateServiceSelects() {
+            const fService = document.getElementById('fService');
+            const filterService = document.getElementById('filterService');
+            const allServices = Array.from(new Set([
+                ...appState.services,
+                ...appState.records.map(r => r.service).filter(Boolean)
+            ]));
+
+            if (fService) {
+                fService.innerHTML = allServices.map(s => `<option value="${s}">${s}</option>`).join('');
+            }
+            if (filterService) {
+                const prev = filterService.value;
+                filterService.innerHTML = `<option value="ALL">Tất cả dịch vụ</option>` +
+                    allServices.map(s => `<option value="${s}">${s}</option>`).join('');
+                if (allServices.includes(prev)) filterService.value = prev;
+            }
+        }
+
+        function populatePayrollPeriods() {
+            const select = document.getElementById('filterPayrollPeriod');
+            const popoverSelect = document.getElementById('filterPayrollPeriodPopover');
+            if (!select) return;
+            const currentVal = select.value;
+
+            const periodsSet = new Set();
+            appState.records.forEach(r => {
+                const cPeriod = getMonthYearFromDate(r.contractDate);
+                const pPeriod = getMonthYearFromDate(r.paymentDate);
+                if (cPeriod) periodsSet.add(cPeriod);
+                if (pPeriod) periodsSet.add(pPeriod);
+            });
+
+            // Sort MM/YYYY chronologically
+            const sortedPeriods = Array.from(periodsSet).sort((a, b) => {
+                const [mA, yA] = a.split('/').map(Number);
+                const [mB, yB] = b.split('/').map(Number);
+                return yB !== yA ? yB - yA : mB - mA;
+            });
+
+            const optionsHtml = `<option value="ALL">Tất cả các kỳ</option>` +
+                sortedPeriods.map(p => `<option value="${p}">Kỳ lương ${p}</option>`).join('');
+
+            select.innerHTML = optionsHtml;
+            if (popoverSelect) popoverSelect.innerHTML = optionsHtml;
+
+            if (currentVal && (currentVal === 'ALL' || sortedPeriods.includes(currentVal))) {
+                select.value = currentVal;
+                if (popoverSelect) popoverSelect.value = currentVal;
+            }
+        }
+
+        function comparePeriodMMYYYY(p1, p2) {
+            // Returns -1 if p1 < p2, 0 if equal, 1 if p1 > p2
+            const [m1, y1] = p1.split('/').map(Number);
+            const [m2, y2] = p2.split('/').map(Number);
+            if (y1 !== y2) return y1 < y2 ? -1 : 1;
+            if (m1 !== m2) return m1 < m2 ? -1 : 1;
+            return 0;
+        }
+
+        // =========================================================================
+        // 5. CORE BUSINESS RULES, TABLE RENDERING & KPI CALCULATIONS
+        // =========================================================================
+        window.renderAll = function() {
+            const selectedPeriod = document.getElementById('filterPayrollPeriod').value;
+            const popoverSel = document.getElementById('filterPayrollPeriodPopover');
+            if (popoverSel && popoverSel.value !== selectedPeriod) {
+                popoverSel.value = selectedPeriod;
+            }
+            const keyword = document.getElementById('filterKeyword').value.trim().toLowerCase();
+            const serviceFilter = document.getElementById('filterService').value;
+            const docStatusFilter = document.getElementById('filterDocStatus').value;
+            const invoiceStatusFilter = document.getElementById('filterInvoiceStatus').value;
+            const paymentStatusFilter = document.getElementById('filterPaymentStatus').value;
+
+            // Count active filters in compact button badge
+            let activeFilters = 0;
+            if (selectedPeriod !== 'ALL') activeFilters++;
+            if (keyword) activeFilters++;
+            if (serviceFilter !== 'ALL') activeFilters++;
+            if (docStatusFilter !== 'ALL') activeFilters++;
+            if (invoiceStatusFilter !== 'ALL') activeFilters++;
+            if (paymentStatusFilter !== 'ALL') activeFilters++;
+
+            const badge = document.getElementById('activeFilterCountBadge');
+            if (activeFilters > 0) {
+                badge.textContent = activeFilters;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+
+            // Toggle Payroll Rule Banner
+            const ruleBanner = document.getElementById('payrollRuleBanner');
+            if (selectedPeriod !== 'ALL') {
+                ruleBanner.classList.remove('hidden');
+                document.getElementById('payrollRuleText').innerHTML =
+                    `Đang lọc <strong>Kỳ lương ${selectedPeriod}</strong> — Tổng lương được nhận bao gồm <strong>Lương đơn giá</strong> + <strong>Hoa hồng</strong> của kỳ:`;
+                document.getElementById('bannerPeriodLabel').textContent = selectedPeriod;
+            } else {
+                ruleBanner.classList.add('hidden');
+            }
+
+            // Filter & Compute Per-Record Payroll Values
+            const computedRows = [];
+
+            appState.records.forEach((rec) => {
+                const isBilled = Boolean((rec.invoiceDate && rec.invoiceDate.trim() !== '') || (rec.invoiceNo && rec.invoiceNo.trim() !== ''));
+                const isPaid = Boolean(rec.paymentDate && rec.paymentDate.trim() !== '');
+
+                const contractPeriod = getMonthYearFromDate(rec.contractDate);
+                const paymentPeriod = getMonthYearFromDate(rec.paymentDate);
+
+                // Standard search filters
+                if (keyword) {
+                    const hay = `${rec.customerName} ${rec.taxId} ${rec.invoiceNo} ${rec.phone} ${rec.packageName} ${rec.service}`.toLowerCase();
+                    if (!hay.includes(keyword)) return;
+                }
+                if (serviceFilter !== 'ALL' && rec.service !== serviceFilter) return;
+                if (docStatusFilter !== 'ALL' && rec.docStatus !== docStatusFilter) return;
+                if (invoiceStatusFilter === 'UNBILLED' && isBilled) return;
+                if (invoiceStatusFilter === 'BILLED' && !isBilled) return;
+                if (paymentStatusFilter === 'UNPAID' && isPaid) return;
+                if (paymentStatusFilter === 'PAID' && !isPaid) return;
+
+                const fee = Number(rec.feePreTax) || 0;
+                const unitSalaryPct = rec.unitSalaryPct !== undefined && rec.unitSalaryPct !== '' ? Number(rec.unitSalaryPct) : 10;
+                // Rule: Only allow commission if paid; otherwise default = 0
+                const effectiveCommPct = isPaid ? (Number(rec.commissionPct) || 0) : 0;
+
+                const fullUnitSalary = Math.round(fee * (unitSalaryPct / 100));
+                const fullCommission = Math.round(fee * (effectiveCommPct / 100));
+
+                let eligibleUnitSalary = fullUnitSalary;
+                let eligibleCommission = fullCommission;
+                let isPriorContractPaidThisMonth = false;
+                let isPaidInFutureMonth = false;
+
+                if (selectedPeriod !== 'ALL') {
+                    const createdInSelected = contractPeriod === selectedPeriod;
+                    const createdBeforeSelected = contractPeriod && comparePeriodMMYYYY(contractPeriod, selectedPeriod) < 0;
+                    const paidInSelected = isPaid && paymentPeriod === selectedPeriod;
+
+                    // Criteria: Contracts created in the selected month OR contracts from previous months paid in the selected month
+                    if (!createdInSelected && !(createdBeforeSelected && paidInSelected)) {
+                        return;
+                    }
+
+                    if (createdBeforeSelected && paidInSelected) {
+                        // Already received unit salary in prior creation month -> 0 unit salary now, only commission
+                        isPriorContractPaidThisMonth = true;
+                        eligibleUnitSalary = 0;
+                        eligibleCommission = fullCommission;
+                    } else if (createdInSelected) {
+                        // Created in selected month -> receives unit salary in selected month
+                        eligibleUnitSalary = fullUnitSalary;
+                        // Commission only received in selected month if customer ALSO paid in selected month
+                        if (paidInSelected) {
+                            eligibleCommission = fullCommission;
+                        } else {
+                            eligibleCommission = 0;
+                            if (isPaid && paymentPeriod && comparePeriodMMYYYY(paymentPeriod, selectedPeriod) > 0) {
+                                isPaidInFutureMonth = true;
+                            }
+                        }
+                    }
+                }
+
+                computedRows.push({
+                    rec,
+                    isBilled,
+                    isPaid,
+                    contractPeriod,
+                    paymentPeriod,
+                    fee,
+                    unitSalaryPct,
+                    effectiveCommPct,
+                    fullUnitSalary,
+                    fullCommission,
+                    eligibleUnitSalary,
+                    eligibleCommission,
+                    isPriorContractPaidThisMonth,
+                    isPaidInFutureMonth
+                });
+            });
+
+            // Render Table Rows
+            const tbody = document.getElementById('recordsTableBody');
+            if (computedRows.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="19" class="py-12 text-center text-slate-500">
+                            <div class="flex flex-col items-center justify-center gap-2">
+                                <i data-lucide="inbox" class="w-8 h-8 text-slate-400"></i>
+                                <p class="text-sm font-semibold">Không tìm thấy công việc / hợp đồng nào phù hợp với điều kiện lọc.</p>
+                                <button type="button" onclick="openAddRecordModal()" class="mt-1 px-3.5 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-bold">+ Thêm công việc mới</button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            } else {
+                tbody.innerHTML = computedRows.map((item, idx) => {
+                    const {
+                        rec, isBilled, isPaid, contractPeriod, fee, unitSalaryPct,
+                        effectiveCommPct, fullUnitSalary, fullCommission,
+                        eligibleUnitSalary, eligibleCommission, isPriorContractPaidThisMonth, isPaidInFutureMonth
+                    } = item;
+
+                    // Row color class per business rules
+                    let rowColorClass = '';
+                    if (!isBilled && !isPaid) rowColorClass = 'row-unbilled-unpaid';
+                    else if (!isBilled && isPaid) rowColorClass = 'row-unbilled-paid';
+                    else if (isBilled && !isPaid) rowColorClass = 'row-billed-unpaid';
+                    else rowColorClass = 'row-billed-paid';
+
+                    // Unit salary cell display
+                    let unitSalaryHtml = `<span class="font-bold">${formatCurrency(eligibleUnitSalary)}</span>`;
+                    if (isPriorContractPaidThisMonth) {
+                        unitSalaryHtml = `
+                            <div class="flex flex-col items-end">
+                                <span class="line-through opacity-55 text-[11px]">${formatCurrency(fullUnitSalary)}</span>
+                                <span class="text-[10px] font-bold px-1.5 py-0.2 rounded bg-slate-800/10">Đã lãnh kỳ ${contractPeriod}</span>
+                            </div>
+                        `;
+                    }
+
+                    // Commission cell display
+                    let commissionHtml = `<span class="font-bold">${formatCurrency(eligibleCommission)}</span>`;
+                    if (isPaidInFutureMonth) {
+                        commissionHtml = `
+                            <div class="flex flex-col items-end">
+                                <span class="line-through opacity-55 text-[11px]">${formatCurrency(fullCommission)}</span>
+                                <span class="text-[10px] font-bold px-1.5 py-0.2 rounded bg-amber-500/20">Lãnh kỳ ${item.paymentPeriod}</span>
+                            </div>
+                        `;
+                    }
+
+                    return `
+                        <tr class="data-row ${rowColorClass} transition-colors">
+                            <td class="sticky-col-stt px-3 py-2.5 text-center font-bold border-r border-slate-300/60">${idx + 1}</td>
+                            <td class="px-3 py-2.5 whitespace-nowrap border-r border-slate-300/60 font-medium">${formatDateVN(rec.contractDate)}</td>
+                            <td class="px-3 py-2.5 whitespace-nowrap border-r border-slate-300/60 text-center">
+                                <span class="px-2 py-0.5 rounded-md bg-white/70 border border-slate-300/70 font-mono font-bold text-[11px]">${contractPeriod || '-'}</span>
+                            </td>
+                            <td class="px-2.5 py-2 whitespace-nowrap border-r border-slate-300/60">
+                                <select onchange="inlineUpdateField('${rec.id}', 'docStatus', this.value)" class="cell-input">
+                                    <option value="Đủ hồ sơ" ${rec.docStatus === 'Đủ hồ sơ' ? 'selected' : ''}>Đủ hồ sơ</option>
+                                    <option value="Thiếu hồ sơ" ${rec.docStatus === 'Thiếu hồ sơ' ? 'selected' : ''}>Thiếu hồ sơ</option>
+                                    <option value="Chờ ký số" ${rec.docStatus === 'Chờ ký số' ? 'selected' : ''}>Chờ ký số</option>
+                                    <option value="Đã bàn giao" ${rec.docStatus === 'Đã bàn giao' ? 'selected' : ''}>Đã bàn giao</option>
+                                </select>
+                            </td>
+                            <td class="px-3 py-2.5 whitespace-nowrap border-r border-slate-300/60 font-semibold">${rec.service || ''}</td>
+                            <td class="px-3 py-2.5 whitespace-nowrap border-r border-slate-300/60 font-mono">${rec.taxId || ''}</td>
+                            <td class="px-3 py-2.5 border-r border-slate-300/60 font-bold">
+                                <div>${rec.customerName || ''}</div>
+                                ${rec.note ? `<div class="text-[11px] font-normal opacity-80 italic mt-0.5">${rec.note}</div>` : ''}
+                            </td>
+                            <td class="px-3 py-2.5 whitespace-nowrap border-r border-slate-300/60 font-mono">${rec.phone || ''}</td>
+                            <td class="px-3 py-2.5 whitespace-nowrap border-r border-slate-300/60">${rec.packageName || ''}</td>
+                            <td class="px-3 py-2.5 whitespace-nowrap border-r border-slate-300/60 text-right font-extrabold">${formatCurrency(fee)}</td>
+
+                            <!-- Ngày xuất hóa đơn -->
+                            <td class="px-2.5 py-2 whitespace-nowrap border-r border-slate-300/60">
+                                <input type="date" value="${rec.invoiceDate || ''}"
+                                    onchange="inlineUpdateField('${rec.id}', 'invoiceDate', this.value)"
+                                    class="cell-input w-[122px]">
+                            </td>
+
+                            <!-- Số hóa đơn -->
+                            <td class="px-2.5 py-2 whitespace-nowrap border-r border-slate-300/60">
+                                <input type="text" value="${rec.invoiceNo || ''}" placeholder="Số HĐ..."
+                                    onchange="inlineUpdateField('${rec.id}', 'invoiceNo', this.value)"
+                                    class="cell-input w-[96px] font-mono">
+                            </td>
+
+                            <!-- Ngày thanh toán -->
+                            <td class="px-2.5 py-2 whitespace-nowrap border-r border-slate-300/60">
+                                <input type="date" value="${rec.paymentDate || ''}"
+                                    onchange="inlineUpdateField('${rec.id}', 'paymentDate', this.value)"
+                                    class="cell-input w-[122px]">
+                            </td>
+
+                            <!-- Thanh toán (Tự động theo Ngày thanh toán) -->
+                            <td class="px-2.5 py-2 whitespace-nowrap border-r border-slate-300/60 text-center">
+                                <label class="inline-flex items-center justify-center gap-1.5 cursor-not-allowed select-none">
+                                    <input type="checkbox" ${isPaid ? 'checked' : ''} disabled class="w-3.5 h-3.5 rounded text-emerald-600">
+                                    <span class="text-[11px] font-bold ${isPaid ? 'text-emerald-800' : 'text-amber-800'}">
+                                        ${isPaid ? 'Đã thanh toán' : 'Chưa thanh toán'}
+                                    </span>
+                                </label>
+                            </td>
+
+                            <!-- % Lương đơn giá -->
+                            <td class="px-2.5 py-2 whitespace-nowrap border-r border-slate-300/60 text-center">
+                                <div class="inline-flex items-center gap-0.5">
+                                    <input type="number" min="0" max="100" step="0.5" value="${unitSalaryPct}"
+                                        onchange="inlineUpdateField('${rec.id}', 'unitSalaryPct', this.value)"
+                                        class="cell-input w-[54px] text-center font-bold">
+                                    <span class="text-[11px] font-bold">%</span>
+                                </div>
+                            </td>
+
+                            <!-- Lương đơn giá -->
+                            <td class="px-3 py-2.5 whitespace-nowrap border-r border-slate-300/60 text-right">
+                                ${unitSalaryHtml}
+                            </td>
+
+                            <!-- % Hoa hồng (Chỉ cho nhập nếu đã thanh toán) -->
+                            <td class="px-2.5 py-2 whitespace-nowrap border-r border-slate-300/60 text-center">
+                                <div class="inline-flex items-center gap-0.5" title="${isPaid ? 'Nhập % hoa hồng' : 'Khách chưa thanh toán: mặc định bằng 0%'}">
+                                    <input type="number" min="0" max="100" step="0.5" value="${effectiveCommPct}"
+                                        ${isPaid ? '' : 'disabled'}
+                                        onchange="inlineUpdateField('${rec.id}', 'commissionPct', this.value)"
+                                        class="cell-input w-[54px] text-center font-bold">
+                                    <span class="text-[11px] font-bold">%</span>
+                                </div>
+                            </td>
+
+                            <!-- Hoa hồng -->
+                            <td class="px-3 py-2.5 whitespace-nowrap border-r border-slate-300/60 text-right">
+                                ${commissionHtml}
+                            </td>
+
+                            <!-- Thao tác -->
+                            <td class="px-2.5 py-2 whitespace-nowrap text-center">
+                                <div class="inline-flex items-center gap-1">
+                                    <button type="button" onclick="openEditRecordModal('${rec.id}')" title="Sửa chi tiết"
+                                        class="p-1.5 rounded-lg bg-white/80 hover:bg-blue-600 hover:text-white text-slate-700 border border-slate-300/70 transition cursor-pointer">
+                                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                    <button type="button" onclick="deleteRecord('${rec.id}')" title="Xóa dòng"
+                                        class="p-1.5 rounded-lg bg-white/80 hover:bg-red-600 hover:text-white text-slate-700 border border-slate-300/70 transition cursor-pointer">
+                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            // Update KPI Cards & Live Payroll Period Breakdowns
+            const totalRevenue = computedRows.reduce((acc, r) => acc + r.fee, 0);
+            const totalUnitSalary = computedRows.reduce((acc, r) => acc + r.eligibleUnitSalary, 0);
+            const totalCommission = computedRows.reduce((acc, r) => acc + r.eligibleCommission, 0);
+            const totalIncome = totalUnitSalary + totalCommission;
+            const unpaidDebt = computedRows.filter(r => !r.isPaid).reduce((acc, r) => acc + r.fee, 0);
+
+            document.getElementById('kpiRevenue').textContent = formatCurrency(totalRevenue);
+            document.getElementById('kpiCountLabel').textContent = `${computedRows.length} hợp đồng hiển thị`;
+            document.getElementById('kpiUnitSalary').textContent = formatCurrency(totalUnitSalary);
+            document.getElementById('kpiCommission').textContent = formatCurrency(totalCommission);
+            document.getElementById('kpiTotalIncome').textContent = formatCurrency(totalIncome);
+
+            const periodTag = selectedPeriod !== 'ALL' ? ` (Kỳ ${selectedPeriod})` : ' (Tất cả kỳ)';
+            document.getElementById('kpiTotalIncomeTitle').textContent = `Tổng lương được nhận${periodTag}`;
+            document.getElementById('kpiTotalIncomeBreakdown').textContent =
+                `= Lương ĐG (${formatCurrency(totalUnitSalary)}) + Hoa hồng (${formatCurrency(totalCommission)})`;
+            document.getElementById('kpiUnpaidDebt').textContent = `Công nợ chưa thu: ${formatCurrency(unpaidDebt)}`;
+
+            // Update Toolbar Quick Sum Pill
+            const quickSumWrap = document.getElementById('toolbarPayrollQuickSum');
+            const quickSumAmt = document.getElementById('toolbarPayrollQuickAmount');
+            if (quickSumWrap && quickSumAmt) {
+                if (selectedPeriod !== 'ALL') {
+                    quickSumWrap.classList.remove('hidden');
+                    quickSumWrap.classList.add('flex');
+                    quickSumAmt.textContent = formatCurrency(totalIncome);
+                } else {
+                    quickSumWrap.classList.add('hidden');
+                    quickSumWrap.classList.remove('flex');
+                }
+            }
+
+            // Update Compact Filter Popover Live Calculation Box
+            const popUnitEl = document.getElementById('popoverUnitSalaryVal');
+            const popCommEl = document.getElementById('popoverCommissionVal');
+            const popTotEl = document.getElementById('popoverTotalIncomeVal');
+            if (popUnitEl) popUnitEl.textContent = formatCurrency(totalUnitSalary);
+            if (popCommEl) popCommEl.textContent = formatCurrency(totalCommission);
+            if (popTotEl) popTotEl.textContent = formatCurrency(totalIncome);
+
+            // Update Active Payroll Banner Calculation
+            if (selectedPeriod !== 'ALL') {
+                document.getElementById('bannerFormulaBreakdown').textContent =
+                    `${formatCurrency(totalUnitSalary)} + ${formatCurrency(totalCommission)} =`;
+                document.getElementById('bannerTotalNetSalary').textContent = formatCurrency(totalIncome);
+            }
+
+            // Update Sticky Table Footer Totals Row
+            const tfoot = document.getElementById('recordsTableFooter');
+            if (tfoot) {
+                tfoot.innerHTML = `
+                    <tr>
+                        <td colspan="9" class="px-3 py-3 text-right uppercase tracking-wider text-slate-300 border-r border-slate-700">
+                            Tổng cộng ${selectedPeriod !== 'ALL' ? `Kỳ lương ${selectedPeriod}` : 'tất cả dữ liệu'} (${computedRows.length} HĐ):
+                        </td>
+                        <td class="px-3 py-3 text-right text-sky-300 border-r border-slate-700 whitespace-nowrap">${formatCurrency(totalRevenue)}</td>
+                        <td colspan="5" class="px-3 py-3 text-right text-amber-300 border-r border-slate-700 whitespace-nowrap">
+                            Tổng lương nhận (ĐG + HH): <span class="text-sm font-extrabold text-emerald-300 ml-1">${formatCurrency(totalIncome)}</span>
+                        </td>
+                        <td class="px-3 py-3 text-right text-indigo-300 border-r border-slate-700 whitespace-nowrap">${formatCurrency(totalUnitSalary)}</td>
+                        <td class="px-3 py-3 text-center text-slate-400 border-r border-slate-700">—</td>
+                        <td class="px-3 py-3 text-right text-emerald-300 border-r border-slate-700 whitespace-nowrap">${formatCurrency(totalCommission)}</td>
+                        <td class="px-3 py-3 text-center text-slate-400">—</td>
+                    </tr>
+                `;
+            }
+
+            if (window.lucide) window.lucide.createIcons();
+        };
+
+        // Inline Edit Handler
+        window.inlineUpdateField = function(id, field, rawVal) {
+            const rec = appState.records.find(r => r.id === id);
+            if (!rec) return;
+
+            if (field === 'unitSalaryPct' || field === 'commissionPct') {
+                rec[field] = Math.max(0, Number(rawVal) || 0);
+            } else {
+                rec[field] = String(rawVal || '').trim();
+            }
+
+            // Enforce rule: if paymentDate is cleared, reset commissionPct to 0
+            if (field === 'paymentDate' && !rec.paymentDate) {
+                rec.commissionPct = 0;
+            }
+
+            populatePayrollPeriods();
+            renderAll();
+            scheduleAutoSave();
+        };
+
+        // =========================================================================
+        // 6. ADD / EDIT / DELETE MODAL HANDLERS
+        // =========================================================================
+        window.onModalPaymentDateChange = function() {
+            const payDate = document.getElementById('fPaymentDate').value;
+            const commInput = document.getElementById('fCommissionPct');
+            const hint = document.getElementById('fCommissionHint');
+            if (payDate) {
+                commInput.disabled = false;
+                commInput.classList.remove('bg-slate-100');
+                commInput.classList.add('bg-white');
+                hint.textContent = "Khách hàng đã thanh toán: cho phép nhập % hoa hồng.";
+            } else {
+                commInput.value = 0;
+                commInput.disabled = true;
+                commInput.classList.add('bg-slate-100');
+                commInput.classList.remove('bg-white');
+                hint.textContent = "Chưa có ngày thanh toán: mặc định bằng 0%.";
+            }
+        };
+
+        window.openAddRecordModal = function() {
+            document.getElementById('recordModalTitle').textContent = 'Thêm Công Việc / Hợp Đồng Mới';
+            document.getElementById('editRecordId').value = '';
+            document.getElementById('recordForm').reset();
+
+            const today = new Date().toISOString().slice(0, 10);
+            document.getElementById('fContractDate').value = today;
+            document.getElementById('fUnitSalaryPct').value = 10;
+            document.getElementById('fCommissionPct').value = 0;
+            onModalPaymentDateChange();
+            openModal('recordModal');
+        };
+
+        window.openEditRecordModal = function(id) {
+            const rec = appState.records.find(r => r.id === id);
+            if (!rec) return;
+
+            document.getElementById('recordModalTitle').textContent = 'Chỉnh Sửa Thông Tin Hợp Đồng';
+            document.getElementById('editRecordId').value = rec.id;
+            document.getElementById('fContractDate').value = rec.contractDate || '';
+            document.getElementById('fService').value = rec.service || appState.services[0];
+            document.getElementById('fDocStatus').value = rec.docStatus || 'Đủ hồ sơ';
+            document.getElementById('fTaxId').value = rec.taxId || '';
+            document.getElementById('fCustomerName').value = rec.customerName || '';
+            document.getElementById('fPhone').value = rec.phone || '';
+            document.getElementById('fPackage').value = rec.packageName || '';
+            document.getElementById('fFeePreTax').value = rec.feePreTax || 0;
+            document.getElementById('fInvoiceDate').value = rec.invoiceDate || '';
+            document.getElementById('fInvoiceNo').value = rec.invoiceNo || '';
+            document.getElementById('fPaymentDate').value = rec.paymentDate || '';
+            document.getElementById('fUnitSalaryPct').value = rec.unitSalaryPct !== undefined ? rec.unitSalaryPct : 10;
+            document.getElementById('fCommissionPct').value = rec.paymentDate ? (rec.commissionPct || 0) : 0;
+            document.getElementById('fNote').value = rec.note || '';
+
+            onModalPaymentDateChange();
+            openModal('recordModal');
+        };
+
+        document.getElementById('recordForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const editId = document.getElementById('editRecordId').value;
+            const paymentDate = document.getElementById('fPaymentDate').value;
+
+            const recordPayload = {
+                id: editId || `rec_${Date.now()}`,
+                contractDate: document.getElementById('fContractDate').value,
+                service: document.getElementById('fService').value,
+                docStatus: document.getElementById('fDocStatus').value,
+                taxId: document.getElementById('fTaxId').value.trim(),
+                customerName: document.getElementById('fCustomerName').value.trim(),
+                phone: document.getElementById('fPhone').value.trim(),
+                packageName: document.getElementById('fPackage').value.trim(),
+                feePreTax: Number(document.getElementById('fFeePreTax').value) || 0,
+                invoiceDate: document.getElementById('fInvoiceDate').value,
+                invoiceNo: document.getElementById('fInvoiceNo').value.trim(),
+                paymentDate: paymentDate,
+                unitSalaryPct: Number(document.getElementById('fUnitSalaryPct').value) || 0,
+                commissionPct: paymentDate ? (Number(document.getElementById('fCommissionPct').value) || 0) : 0,
+                note: document.getElementById('fNote').value.trim()
+            };
+
+            if (editId) {
+                const idx = appState.records.findIndex(r => r.id === editId);
+                if (idx !== -1) appState.records[idx] = recordPayload;
+                showToast('Đã cập nhật thông tin hợp đồng.', 'success');
+            } else {
+                appState.records.unshift(recordPayload);
+                showToast('Đã thêm công việc mới vào danh sách.', 'success');
+            }
+
+            closeModal('recordModal');
+            populateServiceSelects();
+            populatePayrollPeriods();
+            renderAll();
+            scheduleAutoSave();
+        });
+
+        window.deleteRecord = async function(id) {
+            const rec = appState.records.find(r => r.id === id);
+            if (!rec) return;
+            const confirmed = await showConfirmDialog(
+                'Xóa dòng công việc',
+                `Bạn có chắc chắn muốn xóa hợp đồng của khách hàng "${rec.customerName}" không?`
+            );
+            if (!confirmed) return;
+
+            appState.records = appState.records.filter(r => r.id !== id);
+            populatePayrollPeriods();
+            renderAll();
+            scheduleAutoSave();
+            showToast('Đã xóa dòng công việc.', 'info');
+        };
+
+        // =========================================================================
+        // 7. EXCEL IMPORT / EXPORT & GOOGLE DRIVE BACKUP
+        // =========================================================================
+        window.exportToExcel = function() {
+            if (!window.XLSX) {
+                showToast('Thư viện Excel đang tải, vui lòng thử lại sau giây lát.', 'warning');
+                return;
+            }
+            const rows = appState.records.map((r, i) => {
+                const isPaid = Boolean(r.paymentDate);
+                const fee = Number(r.feePreTax) || 0;
+                const uPct = Number(r.unitSalaryPct) || 0;
+                const cPct = isPaid ? (Number(r.commissionPct) || 0) : 0;
+                return {
+                    'STT': i + 1,
+                    'Ngày tạo HĐ': r.contractDate,
+                    'Kỳ lương': getMonthYearFromDate(r.contractDate),
+                    'Trạng thái hồ sơ': r.docStatus,
+                    'Loại dịch vụ': r.service,
+                    'MST / CCCD': r.taxId,
+                    'Tên khách hàng': r.customerName,
+                    'Số điện thoại': r.phone,
+                    'Gói cước': r.packageName,
+                    'Phí DV trước thuế': fee,
+                    'Ngày xuất HĐ': r.invoiceDate || '',
+                    'Số hóa đơn': r.invoiceNo || '',
+                    'Ngày thanh toán': r.paymentDate || '',
+                    'Trạng thái thanh toán': isPaid ? 'Đã thanh toán' : 'Chưa thanh toán',
+                    '% Lương đơn giá': uPct,
+                    'Lương đơn giá': Math.round(fee * uPct / 100),
+                    '% Hoa hồng': cPct,
+                    'Hoa hồng': Math.round(fee * cPct / 100),
+                    'Ghi chú': r.note || ''
+                };
+            });
+
+            const ws = XLSX.utils.json_to_sheet(rows);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'QuanLyCongViec');
+            const fileName = `QuanLyCongViec_${activeUsername || 'VNPT'}_${new Date().toISOString().slice(0, 10)}.xlsx`;
+            XLSX.writeFile(wb, fileName);
+            showToast(`Đã xuất file Excel: ${fileName}`, 'success');
+        };
+
+        window.handleExcelImport = function(event) {
+            const file = event.target.files[0];
+            if (!file || !window.XLSX) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const jsonRows = XLSX.utils.sheet_to_json(firstSheet);
+
+                    if (!jsonRows.length) {
+                        showToast('File Excel không có dữ liệu hợp lệ.', 'warning');
+                        return;
+                    }
+
+                    const imported = jsonRows.map((row, idx) => {
+                        const payDate = String(row['Ngày thanh toán'] || '').trim();
+                        return {
+                            id: `imp_${Date.now()}_${idx}`,
+                            contractDate: String(row['Ngày tạo HĐ'] || new Date().toISOString().slice(0, 10)).trim(),
+                            docStatus: String(row['Trạng thái hồ sơ'] || 'Đủ hồ sơ').trim(),
+                            service: String(row['Loại dịch vụ'] || DEFAULT_SERVICES[0]).trim(),
+                            taxId: String(row['MST / CCCD'] || '').trim(),
+                            customerName: String(row['Tên khách hàng'] || 'Khách hàng mới').trim(),
+                            phone: String(row['Số điện thoại'] || '').trim(),
+                            packageName: String(row['Gói cước'] || '').trim(),
+                            feePreTax: Number(row['Phí DV trước thuế']) || 0,
+                            invoiceDate: String(row['Ngày xuất HĐ'] || '').trim(),
+                            invoiceNo: String(row['Số hóa đơn'] || '').trim(),
+                            paymentDate: payDate,
+                            unitSalaryPct: Number(row['% Lương đơn giá']) || 10,
+                            commissionPct: payDate ? (Number(row['% Hoa hồng']) || 0) : 0,
+                            note: String(row['Ghi chú'] || '').trim()
+                        };
+                    });
+
+                    appState.records = [...imported, ...appState.records];
+                    populateServiceSelects();
+                    populatePayrollPeriods();
+                    renderAll();
+                    scheduleAutoSave();
+                    showToast(`Đã nhập thành công ${imported.length} dòng từ file Excel!`, 'success');
+                } catch (err) {
+                    console.error("Excel import error:", err);
+                    showToast('Lỗi đọc file Excel. Vui lòng kiểm tra định dạng cột.', 'error');
+                }
+                event.target.value = '';
+            };
+            reader.readAsArrayBuffer(file);
+        };
+
+        window.saveGoogleDriveConfig = function() {
+            appState.googleClientId = document.getElementById('googleClientIdInput').value.trim();
+            scheduleAutoSave();
+            showToast('Đã lưu cấu hình Google Drive Client ID.', 'success');
+        };
+
+        window.syncToGoogleDriveNow = function() {
+            const clientId = document.getElementById('googleClientIdInput').value.trim();
+            appState.googleClientId = clientId;
+            scheduleAutoSave();
+
+            if (!clientId || !window.google || !window.google.accounts) {
+                // Fallback: download JSON backup file immediately if OAuth Client ID is not configured
+                const backupBlob = new Blob([JSON.stringify({
+                    user: activeUsername,
+                    exportedAt: new Date().toISOString(),
+                    records: appState.records
+                }, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(backupBlob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `DriveBackup_${activeUsername || 'VNPT'}_${new Date().toISOString().slice(0, 10)}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+                showToast('Chưa nhập Google Client ID: Đã tải xuống file sao lưu JSON để bạn tải lên Drive thủ công.', 'info');
+                return;
+            }
+
+            try {
+                const tokenClient = window.google.accounts.oauth2.initTokenClient({
+                    client_id: clientId,
+                    scope: 'https://www.googleapis.com/auth/drive.file',
+                    callback: async (tokenResponse) => {
+                        if (tokenResponse && tokenResponse.access_token) {
+                            const metadata = {
+                                name: `QuanLyCongViec_${activeUsername}_${new Date().toISOString().slice(0, 10)}.json`,
+                                mimeType: 'application/json'
+                            };
+                            const fileContent = JSON.stringify({
+                                user: activeUsername,
+                                displayName: activeProfileName,
+                                updatedAt: new Date().toISOString(),
+                                records: appState.records
+                            }, null, 2);
+
+                            const form = new FormData();
+                            form.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }));
+                            form.append('file', new Blob([fileContent], { type: 'application/json' }));
+
+                            const res = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', {
+                                method: 'POST',
+                                headers: { Authorization: `Bearer ${tokenResponse.access_token}` },
+                                body: form
+                            });
+
+                            if (res.ok) {
+                                showToast('Đã sao lưu dữ liệu lên Google Drive thành công!', 'success');
+                                closeModal('driveModal');
+                            } else {
+                                showToast('Không thể tải lên Google Drive. Kiểm tra lại quyền OAuth.', 'error');
+                            }
+                        }
+                    }
+                });
+                tokenClient.requestAccessToken({ prompt: 'consent' });
+            } catch (err) {
+                console.error("Google Drive upload error:", err);
+                showToast('Lỗi kết nối Google Drive API.', 'error');
+            }
+        };
+
+        // =========================================================================
+        // 8. BOOTSTRAP APPLICATION
+        // =========================================================================
+        if (window.lucide) window.lucide.createIcons();
+        restoreSessionOnBoot();
+    </script>
+</body>
+</html>
