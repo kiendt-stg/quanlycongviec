@@ -342,8 +342,17 @@
                                 <span id="modalMultiServiceLabel" class="truncate text-slate-800 font-bold">Chọn dịch vụ...</span>
                                 <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-500 shrink-0"></i>
                             </button>
-                            <div id="modalMultiServiceDropdown" class="hidden absolute left-0 right-0 mt-1 max-h-52 overflow-y-auto bg-white rounded-xl shadow-xl border border-slate-200 p-1.5 z-50 space-y-0.5">
-                                <!-- Checkboxes rendered dynamically -->
+                            <div id="modalMultiServiceDropdown" class="hidden absolute left-0 right-0 mt-1 bg-white rounded-xl shadow-xl border border-slate-200 p-2 z-50 space-y-1.5">
+                                <div class="relative">
+                                    <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                                    <input type="text" id="modalMultiServiceSearch" oninput="renderModalMultiServiceOptions()"
+                                        onclick="event.stopPropagation()"
+                                        placeholder="Tìm nhanh loại dịch vụ..."
+                                        class="w-full pl-8 pr-2.5 py-1.5 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none bg-slate-50 focus:bg-white">
+                                </div>
+                                <div id="modalMultiServiceList" class="max-h-44 overflow-y-auto space-y-0.5 pr-0.5">
+                                    <!-- Checkboxes rendered dynamically -->
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -1930,40 +1939,70 @@
 
         window.toggleModalMultiServiceDropdown = function() {
             const dd = document.getElementById('modalMultiServiceDropdown');
-            if (dd) dd.classList.toggle('hidden');
+            if (!dd) return;
+            const willShow = dd.classList.contains('hidden');
+            dd.classList.toggle('hidden');
+            if (willShow) {
+                const searchInput = document.getElementById('modalMultiServiceSearch');
+                if (searchInput) {
+                    searchInput.value = '';
+                    renderModalMultiServiceOptions();
+                    setTimeout(() => searchInput.focus(), 30);
+                }
+            }
         };
 
-        function renderModalMultiServiceOptions() {
-            const dd = document.getElementById('modalMultiServiceDropdown');
-            const label = document.getElementById('modalMultiServiceLabel');
-            if (!dd || !label) return;
+        function normalizeSearchText(str) {
+            return String(str || '')
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/đ/g, 'd')
+                .replace(/Đ/g, 'D')
+                .toLowerCase()
+                .trim();
+        }
 
+        function renderModalMultiServiceOptions() {
+            const listContainer = document.getElementById('modalMultiServiceList');
+            const label = document.getElementById('modalMultiServiceLabel');
+            const searchInput = document.getElementById('modalMultiServiceSearch');
+            if (!listContainer || !label) return;
+
+            const query = normalizeSearchText(searchInput ? searchInput.value : '');
             const allServices = getAllAvailableServices();
-            dd.innerHTML = allServices.map(svc => {
-                const checked = modalSelectedServices.includes(svc);
-                const escapedAttr = svc.replace(/"/g, '&quot;');
-                const escapedJs = svc.replace(/'/g, "\\'").replace(/"/g, '&quot;');
-                return `
-                    <div class="flex items-center justify-between gap-1 px-2.5 py-1 rounded-lg hover:bg-slate-100 text-xs text-slate-800">
-                        <label class="flex items-center gap-2 cursor-pointer select-none flex-1 py-0.5">
-                            <input type="checkbox" value="${escapedAttr}" ${checked ? 'checked' : ''}
-                                onchange="toggleModalServiceSelection(this.value, this.checked)"
-                                class="w-3.5 h-3.5 rounded text-blue-600 focus:ring-blue-500">
-                            <span class="font-medium">${svc}</span>
-                        </label>
-                        <div class="flex items-center gap-0.5 shrink-0">
-                            <button type="button" onclick="event.stopPropagation(); promptAddCustomOption('service')" title="Sửa danh mục dịch vụ"
-                                class="p-1 rounded text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition cursor-pointer">
-                                <i data-lucide="pencil" class="w-3 h-3"></i>
-                            </button>
-                            <button type="button" onclick="event.stopPropagation(); deleteCustomOption('service', '${escapedJs}')" title="Xóa dịch vụ này"
-                                class="p-1 rounded text-slate-400 hover:text-red-600 hover:bg-red-50 transition cursor-pointer">
-                                <i data-lucide="trash-2" class="w-3 h-3"></i>
-                            </button>
+            const filteredServices = query
+                ? allServices.filter(svc => normalizeSearchText(svc).includes(query))
+                : allServices;
+
+            if (filteredServices.length === 0) {
+                listContainer.innerHTML = `<div class="text-xs text-slate-400 italic py-2.5 text-center">Không tìm thấy dịch vụ phù hợp.</div>`;
+            } else {
+                listContainer.innerHTML = filteredServices.map(svc => {
+                    const checked = modalSelectedServices.includes(svc);
+                    const escapedAttr = svc.replace(/"/g, '&quot;');
+                    const escapedJs = svc.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                    return `
+                        <div class="flex items-center justify-between gap-1 px-2.5 py-1 rounded-lg hover:bg-slate-100 text-xs text-slate-800">
+                            <label class="flex items-center gap-2 cursor-pointer select-none flex-1 py-0.5">
+                                <input type="checkbox" value="${escapedAttr}" ${checked ? 'checked' : ''}
+                                    onchange="toggleModalServiceSelection(this.value, this.checked)"
+                                    class="w-3.5 h-3.5 rounded text-blue-600 focus:ring-blue-500">
+                                <span class="font-medium">${svc}</span>
+                            </label>
+                            <div class="flex items-center gap-0.5 shrink-0">
+                                <button type="button" onclick="event.stopPropagation(); promptAddCustomOption('service')" title="Sửa danh mục dịch vụ"
+                                    class="p-1 rounded text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition cursor-pointer">
+                                    <i data-lucide="pencil" class="w-3 h-3"></i>
+                                </button>
+                                <button type="button" onclick="event.stopPropagation(); deleteCustomOption('service', '${escapedJs}')" title="Xóa dịch vụ này"
+                                    class="p-1 rounded text-slate-400 hover:text-red-600 hover:bg-red-50 transition cursor-pointer">
+                                    <i data-lucide="trash-2" class="w-3 h-3"></i>
+                                </button>
+                            </div>
                         </div>
-                    </div>
-                `;
-            }).join('');
+                    `;
+                }).join('');
+            }
 
             if (modalSelectedServices.length === 0) {
                 label.textContent = 'Chọn 1 hoặc nhiều dịch vụ...';
