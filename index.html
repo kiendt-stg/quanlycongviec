@@ -778,6 +778,27 @@
                     </div>
                 </div>
             </div>
+
+            <!-- Color Legend -->
+            <div class="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+                <span class="text-slate-400">Chú thích màu:</span>
+                <span class="px-2.5 py-1 rounded-lg bg-[#e0f2fe] text-[#b91c1c] border border-sky-200">Chưa xuất HĐ (Chữ đỏ • Xanh nhạt)</span>
+                <span class="px-2.5 py-1 rounded-lg bg-[#f5ebe0] text-[#0f172a] border border-amber-200/80">Đã xuất HĐ - Chưa TT (Chữ đen • Nâu nhạt)</span>
+                <span class="px-2.5 py-1 rounded-lg bg-[#dcfce7] text-[#0f172a] border border-emerald-200">Đã xuất HĐ - Đã TT (Chữ đen • Xanh nhạt)</span>
+            </div>
+        </section>
+
+        <!-- Active Payroll Period Rule Banner -->
+        <div id="payrollRuleBanner" class="hidden bg-indigo-50/90 border border-indigo-200 rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 text-xs text-indigo-950">
+                <div class="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0">
+                    <i data-lucide="calculator" class="w-4 h-4"></i>
+                </div>
+                <div>
+                    <div id="payrollRuleText"></div>
+                    <div class="text-[11px] text-indigo-700 mt-0.5">HĐ tạo trong tháng tính <strong>Lương ĐG + Hoa hồng</strong> (nếu TT trong tháng) • HĐ kỳ trước TT trong tháng này chỉ tính <strong>Hoa hồng</strong>.</div>
+                </div>
+            </div>
             <div class="flex flex-wrap items-center gap-2 bg-white px-3 py-2 rounded-xl border border-indigo-200 shadow-2xs">
                 <span class="text-[11px] font-semibold text-slate-600">Tổng lương nhận kỳ <strong id="bannerPeriodLabel" class="text-indigo-700"></strong>:</span>
                 <span id="bannerFormulaBreakdown" class="text-[11px] font-bold text-slate-700">0 ₫ + 0 ₫ =</span>
@@ -2729,6 +2750,8 @@
             const totalCommission = computedRows.reduce((acc, r) => acc + r.eligibleCommission, 0);
             const totalIncome = totalUnitSalary + totalCommission;
             const unpaidDebt = computedRows.filter(r => !r.isPaid).reduce((acc, r) => acc + r.fee + r.equipmentFee, 0);
+
+            document.getElementById('kpiTotalRevenue').textContent = formatCurrency(totalRevenue);
             document.getElementById('kpiCountLabel').textContent = `${computedRows.length} hợp đồng hiển thị`;
             document.getElementById('kpiUnitSalary').textContent = formatCurrency(totalUnitSalary);
             document.getElementById('kpiCommission').textContent = formatCurrency(totalCommission);
