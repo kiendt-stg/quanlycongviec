@@ -423,8 +423,20 @@
                 <!-- Invoice & Payment Section -->
                 <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Ngày xuất hóa đơn</label>
-                        <input type="date" id="fInvoiceDate" onchange="onModalInvoiceDateChange()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Ngày xuất hóa đơn (dd/mm/yyyy hoặc ddmmyyyy)</label>
+                        <div class="relative flex items-center">
+                            <input type="text" id="fInvoiceDate" inputmode="numeric" maxlength="10"
+                                placeholder="dd/mm/yyyy hoặc ddmmyyyy"
+                                onblur="onModalInvoiceDateChange(true)"
+                                onkeydown="if(event.key==='Enter'){event.preventDefault(); onModalInvoiceDateChange(true);}"
+                                class="w-full pl-3 pr-8 py-2 rounded-xl border border-slate-300 text-xs font-mono bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                            <label class="absolute right-2 text-slate-400 hover:text-blue-600 cursor-pointer" title="Chọn nhanh trên lịch">
+                                <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+                                <input type="date" id="fInvoiceDatePicker" tabindex="-1"
+                                    onchange="syncPickerToModalDate('fInvoiceDatePicker', 'fInvoiceDate'); onModalInvoiceDateChange(false);"
+                                    class="sr-only">
+                            </label>
+                        </div>
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Số hóa đơn (Khi đã có ngày xuất HĐ)</label>
@@ -432,32 +444,43 @@
                         <p id="fInvoiceHint" class="text-[11px] text-slate-500 mt-1">Chưa có ngày xuất HĐ: khóa nhập số hóa đơn.</p>
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Ngày thanh toán</label>
-                        <input type="date" id="fPaymentDate" onchange="onModalPaymentDateChange()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Ngày thanh toán (dd/mm/yyyy hoặc ddmmyyyy)</label>
+                        <div class="relative flex items-center">
+                            <input type="text" id="fPaymentDate" inputmode="numeric" maxlength="10"
+                                placeholder="dd/mm/yyyy hoặc ddmmyyyy"
+                                onblur="onModalPaymentDateChange(true)"
+                                onkeydown="if(event.key==='Enter'){event.preventDefault(); onModalPaymentDateChange(true);}"
+                                class="w-full pl-3 pr-8 py-2 rounded-xl border border-slate-300 text-xs font-mono bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                            <label class="absolute right-2 text-slate-400 hover:text-blue-600 cursor-pointer" title="Chọn nhanh trên lịch">
+                                <i data-lucide="calendar" class="w-3.5 h-3.5"></i>
+                                <input type="date" id="fPaymentDatePicker" tabindex="-1"
+                                    onchange="syncPickerToModalDate('fPaymentDatePicker', 'fPaymentDate'); onModalPaymentDateChange(false);"
+                                    class="sr-only">
+                            </label>
+                        </div>
                     </div>
                 </div>
 
-                <!-- Salary & Commission Section -->
-                <div class="p-3.5 rounded-xl bg-amber-50/60 border border-amber-200/80 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <!-- Payroll Rates & Notes -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">% Lương đơn giá (Mặc định 10%)</label>
-                        <input type="number" id="fUnitSalaryPct" min="0" max="100" step="0.5" value="10" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        <input type="number" id="fUnitSalaryPct" min="0" max="100" step="0.5" value="10" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold focus:ring-2 focus:ring-blue-500 focus:outline-none">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">% Hoa hồng (Chỉ nhập khi đã thanh toán)</label>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">% Hoa hồng (Mở khi đã thanh toán)</label>
                         <input type="number" id="fCommissionPct" min="0" max="100" step="0.5" value="0" disabled class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-slate-100 focus:ring-2 focus:ring-blue-500 focus:outline-none">
-                        <p id="fCommissionHint" class="text-[11px] text-amber-700 mt-1">Chưa có ngày thanh toán: mặc định bằng 0%.</p>
+                        <p id="fCommissionHint" class="text-[11px] text-slate-500 mt-1">Chưa có ngày thanh toán: mặc định bằng 0%.</p>
                     </div>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Ghi chú bổ sung (Tùy chọn)</label>
-                    <input type="text" id="fNote" placeholder="Ghi chú thêm nếu cần..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Ghi chú hợp đồng</label>
+                        <input type="text" id="fNote" placeholder="Ghi chú thêm (nếu có)..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
                 </div>
 
                 <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
-                    <button type="button" onclick="closeModal('recordModal')" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">Hủy bỏ</button>
-                    <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition flex items-center gap-1.5">
+                    <button type="button" onclick="closeModal('recordModal')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer">Hủy bỏ</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-md shadow-blue-600/20 transition flex items-center gap-1.5 cursor-pointer">
                         <i data-lucide="save" class="w-4 h-4"></i>
                         <span>Lưu Công Việc</span>
                     </button>
@@ -467,54 +490,51 @@
     </div>
 
     <!-- ===================================================================== -->
-    <!-- ADD / EDIT / DELETE CUSTOM SERVICE OR DOC STATUS MODAL                -->
+    <!-- CUSTOM SERVICE / DOC STATUS CATALOG MODAL                             -->
     <!-- ===================================================================== -->
-    <div id="customOptionModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[80] flex items-center justify-center p-4">
+    <div id="customOptionModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[60] flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-200">
             <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-                <div class="flex items-center gap-2">
-                    <div class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
-                        <i data-lucide="list-plus" class="w-4 h-4"></i>
-                    </div>
-                    <h3 id="customOptionModalTitle" class="text-sm font-bold text-slate-900">Quản Lý Danh Mục</h3>
-                </div>
-                <button type="button" onclick="closeModal('customOptionModal')" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
+                <h3 id="customOptionModalTitle" class="text-base font-bold text-slate-900">Quản Lý Danh Mục</h3>
+                <button type="button" onclick="closeModal('customOptionModal')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
             <form id="customOptionForm" class="mt-4 space-y-3">
                 <input type="hidden" id="customOptionType">
                 <div>
-                    <label id="customOptionInputLabel" class="block text-xs font-semibold text-slate-700 mb-1">Nhập tên mục mới</label>
+                    <label id="customOptionInputLabel" class="block text-xs font-semibold text-slate-700 mb-1.5">Nhập giá trị mới</label>
                     <div class="flex items-center gap-2">
-                        <input type="text" id="customOptionInputValue" required placeholder="Nhập nội dung..."
+                        <input type="text" id="customOptionInputValue" required placeholder="Nhập tên mục mới..."
                             class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
-                        <button type="submit" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-sm shrink-0 cursor-pointer">Thêm</button>
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm cursor-pointer shrink-0">+ Thêm</button>
                     </div>
                 </div>
-                <div class="pt-2 border-t border-slate-100">
-                    <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Danh sách hiện có (Sửa hoặc xóa mục thừa):</div>
-                    <div id="customOptionExistingList" class="max-h-52 overflow-y-auto space-y-1.5 pr-1"></div>
-                </div>
-                <div class="flex justify-end pt-2 border-t border-slate-100">
-                    <button type="button" onclick="closeModal('customOptionModal')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">Đóng</button>
-                </div>
             </form>
+            <div class="mt-4 pt-3 border-t border-slate-100">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">Danh sách hiện có (Sửa hoặc xóa mục thừa):</div>
+                <div id="customOptionExistingList" class="max-h-52 overflow-y-auto space-y-1.5 pr-1">
+                    <!-- Rendered dynamically -->
+                </div>
+            </div>
+            <div class="flex justify-end pt-4 mt-3 border-t border-slate-100">
+                <button type="button" onclick="closeModal('customOptionModal')" class="px-4 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer">Đóng</button>
+            </div>
         </div>
     </div>
 
     <!-- ===================================================================== -->
-    <!-- TOP APPLICATION HEADER                                                -->
+    <!-- MAIN WORKSPACE HEADER                                                 -->
     <!-- ===================================================================== -->
-    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
-        <div class="max-w-[1600px] mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
-            <!-- Left Brand -->
-            <div class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-sm shrink-0">
+    <header class="bg-white border-b border-slate-200/90 sticky top-0 z-30 shadow-2xs">
+        <div class="max-w-[1600px] mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+            <!-- Brand & Cloud Auto-save Indicator -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center shadow-md shadow-blue-600/20 shrink-0">
                     <i data-lucide="layers" class="w-5 h-5"></i>
                 </div>
                 <div>
-                    <div class="flex items-center gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
                         <h1 class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight">Quản Lý Công Việc & Lương KD</h1>
                         <span id="autoSaveBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                             <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
@@ -525,60 +545,80 @@
                 </div>
             </div>
 
-            <!-- Right User & Quick Actions -->
-            <div class="flex items-center gap-2 flex-wrap">
-                <!-- Debt Status Menu Button -->
-                <button type="button" onclick="openDebtStatusModal()" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-2xs" title="Xem thống kê tình hình công nợ & doanh thu trong tháng">
+            <!-- Right Actions: Debt Status Menu, Excel Import/Export, Google Drive, User Profile & Switch User -->
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="openDebtStatusModal()"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition cursor-pointer">
                     <i data-lucide="pie-chart" class="w-3.5 h-3.5 text-amber-600"></i>
                     <span>Tình hình công nợ</span>
                 </button>
 
-                <!-- Export / Import Excel -->
-                <label class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer transition flex items-center gap-1.5" title="Nhập dữ liệu từ file Excel (.xlsx)">
+                <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer transition">
                     <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-emerald-600"></i>
-                    <span class="hidden md:inline">Nhập Excel</span>
+                    <span>Nhập Excel</span>
                     <input type="file" id="excelImportInput" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleExcelImport(event)">
                 </label>
 
-                <button type="button" onclick="exportToExcel()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer" title="Xuất dữ liệu ra file Excel (.xlsx)">
+                <button type="button" onclick="exportToExcel()"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer">
                     <i data-lucide="download" class="w-3.5 h-3.5 text-blue-600"></i>
-                    <span class="hidden md:inline">Xuất Excel</span>
+                    <span>Xuất Excel</span>
                 </button>
 
-                    <button type="button" onclick="openModal('driveModal')" class="px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer" title="Cấu hình & sao lưu Google Drive">
+                <button type="button" onclick="openModal('driveModal')"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold transition cursor-pointer">
                     <i data-lucide="hard-drive" class="w-3.5 h-3.5"></i>
-                    <span class="hidden sm:inline">Google Drive</span>
+                    <span>Google Drive</span>
                 </button>
 
                 <div class="h-5 w-px bg-slate-200 mx-0.5 hidden sm:block"></div>
 
-                <!-- User Info & Switch User -->
-                <div class="flex items-center gap-2">
-                    <div class="text-right hidden sm:block">
-                        <div id="userDisplayName" class="text-xs font-bold text-slate-800">Nhân viên KD</div>
-                        <div id="userDisplayId" class="text-[10px] text-slate-400 font-mono">@username</div>
-                    </div>
-                    <button type="button" onclick="handleLogout()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-red-50 text-slate-700 hover:text-red-600 border border-slate-200 hover:border-red-200 transition flex items-center gap-1.5 text-xs font-semibold cursor-pointer" title="Đăng xuất / Đổi tài khoản">
-                        <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
-                        <span>Đổi user</span>
+                <!-- User Profile Dropdown (Click Name to Change Password or Switch User) -->
+                <div class="relative pl-1" id="userMenuWrapper">
+                    <button type="button" onclick="toggleUserProfileMenu()"
+                        class="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200/90 transition cursor-pointer">
+                        <div class="w-7 h-7 rounded-lg bg-blue-600 text-white flex items-center justify-center text-xs font-extrabold shrink-0">
+                            <i data-lucide="user" class="w-3.5 h-3.5"></i>
+                        </div>
+                        <div class="text-left">
+                            <div id="userDisplayName" class="text-xs font-bold text-slate-800 leading-tight">Nhân viên KD</div>
+                            <div id="userDisplayId" class="text-[10px] text-slate-400 font-mono">@user</div>
+                        </div>
+                        <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-500"></i>
                     </button>
+
+                    <div id="userProfileDropdown" class="hidden absolute right-0 mt-2 w-56 bg-white rounded-2xl shadow-2xl border border-slate-200 p-1.5 z-50 space-y-1">
+                        <div class="px-3 py-2 border-b border-slate-100">
+                            <div id="dropdownUserFullName" class="text-xs font-bold text-slate-900 truncate">Nhân viên KD</div>
+                            <div id="dropdownUserHandle" class="text-[11px] text-slate-400 font-mono truncate">@user</div>
+                        </div>
+                        <button type="button" onclick="openChangePasswordModal()"
+                            class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-blue-50 hover:text-blue-700 transition cursor-pointer">
+                            <i data-lucide="key-round" class="w-4 h-4 text-blue-600"></i>
+                            <span>Đổi mật khẩu</span>
+                        </button>
+                        <button type="button" onclick="handleLogout()"
+                            class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-red-600 hover:bg-red-50 transition cursor-pointer">
+                            <i data-lucide="log-out" class="w-4 h-4 text-red-600"></i>
+                            <span>Đổi user / Đăng xuất</span>
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
     </header>
 
     <!-- ===================================================================== -->
-    <!-- MAIN WORKSPACE CONTENT                                                -->
+    <!-- MAIN DASHBOARD & TABLE CONTENT                                        -->
     <!-- ===================================================================== -->
-    <main class="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-6 py-4 space-y-4">
+    <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 py-4 space-y-4">
 
-        <!-- 1. KPI SUMMARY CARDS (4 CARDS) -->
+        <!-- 1. KPI SUMMARY CARDS -->
         <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            <!-- Card 1: Total Revenue Pre-Tax -->
-            <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex items-center justify-between">
+            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs flex items-center justify-between">
                 <div>
                     <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Doanh thu trước thuế</div>
-                    <div id="kpiRevenue" class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1">0 ₫</div>
+                    <div id="kpiTotalRevenue" class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1">0 ₫</div>
                     <div id="kpiCountLabel" class="text-[11px] text-slate-500 mt-0.5">0 hợp đồng hiển thị</div>
                 </div>
                 <div class="w-11 h-11 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
@@ -586,35 +626,32 @@
                 </div>
             </div>
 
-            <!-- Card 2: Unit Salary (Lương đơn giá) -->
-            <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex items-center justify-between">
+            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs flex items-center justify-between">
                 <div>
                     <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Tổng lương đơn giá</div>
                     <div id="kpiUnitSalary" class="text-lg sm:text-xl font-extrabold text-indigo-600 mt-1">0 ₫</div>
-                    <div id="kpiUnitSalaryHint" class="text-[11px] text-slate-500 mt-0.5">Tính theo hợp đồng tạo trong kỳ</div>
+                    <div class="text-[11px] text-slate-500 mt-0.5">Tính theo hợp đồng tạo trong kỳ</div>
                 </div>
                 <div class="w-11 h-11 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
                     <i data-lucide="wallet" class="w-5 h-5"></i>
                 </div>
             </div>
 
-            <!-- Card 3: Commission (Hoa hồng) -->
-            <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex items-center justify-between">
+            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs flex items-center justify-between">
                 <div>
                     <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Tổng hoa hồng thực nhận</div>
                     <div id="kpiCommission" class="text-lg sm:text-xl font-extrabold text-emerald-600 mt-1">0 ₫</div>
-                    <div id="kpiCommissionHint" class="text-[11px] text-slate-500 mt-0.5">Tính theo hóa đơn thanh toán trong kỳ</div>
+                    <div class="text-[11px] text-slate-500 mt-0.5">Tính theo hóa đơn thanh toán trong kỳ</div>
                 </div>
                 <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
                     <i data-lucide="award" class="w-5 h-5"></i>
                 </div>
             </div>
 
-            <!-- Card 4: Total Income (Tổng thu nhập kỳ) -->
-            <div class="bg-gradient-to-br from-slate-800 to-slate-900 rounded-2xl p-4 text-white shadow-md flex items-center justify-between">
+            <div class="bg-gradient-to-br from-slate-900 to-slate-800 p-4 rounded-2xl text-white shadow-md flex items-center justify-between">
                 <div>
                     <div id="kpiTotalIncomeTitle" class="text-[11px] font-bold uppercase tracking-wider text-slate-300">Tổng lương được nhận</div>
-                    <div id="kpiTotalIncome" class="text-lg sm:text-xl font-extrabold text-amber-300 mt-1">0 ₫</div>
+                    <div id="kpiTotalIncome" class="text-lg sm:text-xl font-extrabold text-amber-400 mt-1">0 ₫</div>
                     <div id="kpiTotalIncomeBreakdown" class="text-[11px] text-emerald-300 font-semibold mt-0.5">= Lương ĐG (0 ₫) + Hoa hồng (0 ₫)</div>
                     <div id="kpiUnpaidDebt" class="text-[10px] text-slate-400 mt-0.5">Công nợ chưa thu: 0 ₫</div>
                 </div>
@@ -624,139 +661,121 @@
             </div>
         </section>
 
-        <!-- 2. TOOLBAR: PAYROLL PERIOD SELECTOR + COMPACT FILTER BOX + COLOR LEGEND + ADD BUTTON -->
-        <section class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-xs flex flex-wrap items-center justify-between gap-3">
+        <!-- 2. COMPACT ACTION BAR & GROUPED FILTER BOX -->
+        <section class="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-wrap items-center justify-between gap-3">
             <div class="flex flex-wrap items-center gap-2.5">
-                <!-- Add New Button -->
-                <button type="button" onclick="openAddRecordModal()" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5 cursor-pointer">
+                <button type="button" onclick="openAddRecordModal()"
+                    class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm shadow-blue-600/20 transition cursor-pointer">
                     <i data-lucide="plus-circle" class="w-4 h-4"></i>
                     <span>Thêm Công Việc</span>
                 </button>
 
-                <!-- Quick Payroll Period Selector -->
-                <div class="flex items-center gap-2 bg-amber-50 border border-amber-200 rounded-xl px-3 py-1.5">
-                    <i data-lucide="calendar-check" class="w-4 h-4 text-amber-600 shrink-0"></i>
-                    <label for="filterPayrollPeriod" class="text-xs font-bold text-amber-900 whitespace-nowrap">Kỳ lương:</label>
-                    <select id="filterPayrollPeriod" onchange="syncPayrollSelects('toolbar'); renderAll();" class="bg-white border border-amber-300 rounded-lg px-2 py-1 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500">
-                        <option value="ALL">Tất cả các kỳ</option>
-                    </select>
-                    <div id="toolbarPayrollQuickSum" class="hidden items-center gap-1.5 pl-2 border-l border-amber-300 text-xs whitespace-nowrap">
-                        <span class="text-amber-900 font-semibold">Lương nhận:</span>
-                        <span id="toolbarPayrollQuickAmount" class="font-extrabold text-emerald-700 bg-white px-2 py-0.5 rounded-md border border-emerald-200 shadow-2xs">0 ₫</span>
+                <!-- Quick Payroll Period Selector + Live Net Salary Pill -->
+                <div class="flex flex-wrap items-center gap-2 bg-amber-50/90 border border-amber-200/90 rounded-xl px-2.5 py-1.5">
+                    <div class="flex items-center gap-1.5">
+                        <i data-lucide="calendar-range" class="w-4 h-4 text-amber-600 shrink-0"></i>
+                        <span class="text-xs font-bold text-amber-900 whitespace-nowrap">Kỳ lương:</span>
+                        <select id="filterPayrollPeriod" onchange="syncPayrollSelects('toolbar'); renderAll()"
+                            class="bg-white border border-amber-300 rounded-lg px-2.5 py-1 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                            <option value="ALL">Tất cả các kỳ</option>
+                        </select>
+                    </div>
+
+                    <div id="toolbarPayrollQuickSum" class="hidden items-center gap-1.5 pl-2 border-l border-amber-300/80">
+                        <span class="text-[11px] font-semibold text-amber-900">Lương nhận:</span>
+                        <span id="toolbarPayrollQuickAmount" class="px-2 py-0.5 rounded-md bg-emerald-600 text-white text-xs font-extrabold shadow-2xs">0 ₫</span>
                     </div>
                 </div>
 
-                <!-- Compact Grouped Filter Button & Popover -->
+                <!-- COMPACT GROUPED FILTER BOX (Gom tất cả bộ lọc vào 1 ô nhỏ gọn) -->
                 <div class="relative" id="compactFilterWrapper">
-                    <button type="button" id="toggleFilterBtn" onclick="toggleFilterPopover()"
-                        class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300/80 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+                    <button type="button" id="toggleFilterBoxBtn" onclick="toggleFilterPopover()"
+                        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold border border-slate-200 transition cursor-pointer">
                         <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-blue-600"></i>
                         <span>Bộ Lọc Tìm Kiếm</span>
                         <span id="activeFilterCountBadge" class="hidden px-1.5 py-0.2 rounded-full bg-blue-600 text-white text-[10px]">0</span>
                         <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-500"></i>
                     </button>
 
-                    <!-- Compact Filter Dropdown Box -->
-                    <div id="filterPopover" class="hidden absolute left-0 mt-2 w-[320px] sm:w-[400px] bg-white rounded-2xl shadow-2xl border border-slate-200 p-4 z-40 space-y-3">
+                    <!-- Grouped Filter Popover Panel -->
+                    <div id="filterPopover" class="hidden absolute left-0 mt-2 w-[320px] sm:w-[440px] bg-white rounded-2xl shadow-2xl border border-slate-200 p-4 z-40 space-y-3">
                         <div class="flex items-center justify-between pb-2 border-b border-slate-100">
-                            <span class="text-xs font-extrabold text-slate-800 uppercase tracking-wider">Bộ Lọc Dữ Liệu Thu Gọn</span>
-                            <button type="button" onclick="resetAllFilters()" class="text-[11px] font-semibold text-blue-600 hover:underline">Đặt lại mặc định</button>
+                            <span class="text-xs font-extrabold text-slate-800 uppercase tracking-wider">Bộ Lọc Dữ Liệu & Kỳ Lương</span>
+                            <button type="button" onclick="resetAllFilters()" class="text-[11px] font-semibold text-blue-600 hover:underline cursor-pointer">Đặt lại mặc định</button>
                         </div>
 
-                        <!-- Payroll Period Inside Compact Filter + Live Breakdown Box -->
-                        <div class="p-2.5 rounded-xl bg-amber-50/90 border border-amber-200 space-y-2">
+                        <!-- Payroll Period Inside Filter Box + Live Calculation Breakdown -->
+                        <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200/80 space-y-2">
                             <div class="flex items-center justify-between gap-2">
-                                <label for="filterPayrollPeriodPopover" class="text-[11px] font-bold text-amber-900 flex items-center gap-1">
+                                <label class="text-[11px] font-bold text-amber-900 flex items-center gap-1">
                                     <i data-lucide="calendar-check" class="w-3.5 h-3.5 text-amber-600"></i>
                                     <span>Kỳ lương (Tháng/Năm):</span>
                                 </label>
-                                <select id="filterPayrollPeriodPopover" onchange="syncPayrollSelects('popover'); renderAll();"
-                                    class="bg-white border border-amber-300 rounded-lg px-2 py-1 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                <select id="filterPayrollPeriodPopover" onchange="syncPayrollSelects('popover'); renderAll()"
+                                    class="bg-white border border-amber-300 rounded-lg px-2.5 py-1 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500">
                                     <option value="ALL">Tất cả các kỳ</option>
                                 </select>
                             </div>
-                            <!-- Live Calculation Breakdown inside Filter Popover -->
-                            <div class="bg-white rounded-lg p-2 border border-amber-200/80 text-[11px] space-y-1">
-                                <div class="flex items-center justify-between text-slate-600">
-                                    <span>Lương đơn giá:</span>
-                                    <span id="popoverUnitSalaryVal" class="font-bold text-indigo-600">0 ₫</span>
+                            <div class="grid grid-cols-3 gap-1.5 pt-1.5 border-t border-amber-200/60 text-[11px]">
+                                <div class="bg-white/90 px-2 py-1 rounded-lg border border-amber-100">
+                                    <div class="text-slate-500 text-[10px]">Lương đơn giá</div>
+                                    <div id="popoverUnitSalaryVal" class="font-bold text-indigo-700">0 ₫</div>
                                 </div>
-                                <div class="flex items-center justify-between text-slate-600">
-                                    <span>Hoa hồng thực nhận:</span>
-                                    <span id="popoverCommissionVal" class="font-bold text-emerald-600">0 ₫</span>
+                                <div class="bg-white/90 px-2 py-1 rounded-lg border border-amber-100">
+                                    <div class="text-slate-500 text-[10px]">Hoa hồng</div>
+                                    <div id="popoverCommissionVal" class="font-bold text-emerald-700">0 ₫</div>
                                 </div>
-                                <div class="pt-1 border-t border-slate-100 flex items-center justify-between text-xs font-extrabold text-slate-900">
-                                    <span>Tổng lương được nhận:</span>
-                                    <span id="popoverTotalIncomeVal" class="text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200">0 ₫</span>
+                                <div class="bg-slate-900 text-white px-2 py-1 rounded-lg">
+                                    <div class="text-slate-300 text-[10px]">Tổng nhận</div>
+                                    <div id="popoverTotalIncomeVal" class="font-extrabold text-amber-400">0 ₫</div>
                                 </div>
                             </div>
                         </div>
 
-                        <div>
-                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tìm nhanh (Mã TT, Mã TB, Tên KH, MST, Số HĐ)</label>
-                            <input type="text" id="filterKeyword" oninput="renderAll()" placeholder="Nhập từ khóa tìm kiếm..."
-                                class="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
-                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div class="sm:col-span-2">
+                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tìm kiếm nhanh</label>
+                                <input type="text" id="filterKeyword" oninput="renderAll()" placeholder="Tên khách hàng, MST, Mã TT, Mã TB, Số HĐ..."
+                                    class="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                            </div>
 
-                        <div class="grid grid-cols-2 gap-2.5">
                             <div>
                                 <label class="block text-[11px] font-semibold text-slate-600 mb-1">Loại dịch vụ</label>
-                                <select id="filterService" onchange="renderAll()" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs bg-white focus:outline-none">
+                                <select id="filterService" onchange="renderAll()" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs bg-white">
                                     <option value="ALL">Tất cả dịch vụ</option>
                                 </select>
                             </div>
+
                             <div>
                                 <label class="block text-[11px] font-semibold text-slate-600 mb-1">Trạng thái hồ sơ</label>
-                                <select id="filterDocStatus" onchange="renderAll()" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs bg-white focus:outline-none">
+                                <select id="filterDocStatus" onchange="renderAll()" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs bg-white">
                                     <option value="ALL">Tất cả hồ sơ</option>
                                 </select>
                             </div>
-                        </div>
 
-                        <div class="grid grid-cols-2 gap-2.5">
                             <div>
-                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Xuất hóa đơn</label>
-                                <select id="filterInvoiceStatus" onchange="renderAll()" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs bg-white focus:outline-none">
-                                    <option value="ALL">Tất cả</option>
-                                    <option value="UNBILLED">Chưa xuất HĐ (Chữ đỏ)</option>
-                                    <option value="BILLED">Đã xuất HĐ (Chữ đen)</option>
+                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tình trạng xuất hóa đơn</label>
+                                <select id="filterInvoiceStatus" onchange="renderAll()" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs bg-white">
+                                    <option value="ALL">Tất cả (Đã & Chưa xuất)</option>
+                                    <option value="UNBILLED">Chưa xuất hóa đơn (Chữ đỏ)</option>
+                                    <option value="BILLED">Đã xuất hóa đơn (Chữ đen)</option>
                                 </select>
                             </div>
+
                             <div>
-                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Thanh toán</label>
-                                <select id="filterPaymentStatus" onchange="renderAll()" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs bg-white focus:outline-none">
-                                    <option value="ALL">Tất cả</option>
-                                    <option value="UNPAID">Chưa thanh toán</option>
-                                    <option value="PAID">Đã thanh toán</option>
+                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tình trạng thanh toán</label>
+                                <select id="filterPaymentStatus" onchange="renderAll()" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs bg-white">
+                                    <option value="ALL">Tất cả thanh toán</option>
+                                    <option value="UNPAID">Chưa thanh toán (Nâu nhạt)</option>
+                                    <option value="PAID">Đã thanh toán (Xanh nhạt)</option>
                                 </select>
                             </div>
                         </div>
 
-                        <div class="pt-2 border-t border-slate-100 flex justify-end">
-                            <button type="button" onclick="toggleFilterPopover(false)" class="px-3.5 py-1.5 rounded-xl bg-slate-800 text-white text-xs font-semibold">Áp dụng & Đóng</button>
+                        <div class="flex justify-end pt-2 border-t border-slate-100">
+                            <button type="button" onclick="toggleFilterPopover(false)" class="px-3.5 py-1.5 rounded-xl bg-slate-800 text-white text-xs font-semibold cursor-pointer">Đóng bộ lọc</button>
                         </div>
                     </div>
-                </div>
-            </div>
-
-            <!-- Color Legend (Ghi chú bằng màu hàng & màu chữ) -->
-            <div class="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
-                <span class="text-slate-500">Chú thích màu:</span>
-                <span class="px-2 py-1 rounded-lg border border-sky-300" style="background-color:#e0f2fe; color:#b91c1c;">Chưa xuất HĐ (Chữ đỏ • Xanh nhạt)</span>
-                <span class="px-2 py-1 rounded-lg border border-amber-300" style="background-color:#f5ebe0; color:#0f172a;">Đã xuất HĐ - Chưa TT (Chữ đen • Nâu nhạt)</span>
-                <span class="px-2 py-1 rounded-lg border border-emerald-300" style="background-color:#dcfce7; color:#0f172a;">Đã xuất HĐ - Đã TT (Chữ đen • Xanh nhạt)</span>
-            </div>
-        </section>
-
-        <!-- Payroll Rule Banner (Visible when a specific Month/Year payroll period is selected) -->
-        <div id="payrollRuleBanner" class="hidden bg-gradient-to-r from-indigo-50 via-blue-50 to-emerald-50 border border-indigo-200 rounded-2xl px-4 py-3 text-xs text-indigo-950 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
-            <div class="flex items-start sm:items-center gap-2.5">
-                <div class="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
-                    <i data-lucide="calculator" class="w-4 h-4"></i>
-                </div>
-                <div class="space-y-0.5">
-                    <div id="payrollRuleText">Đang xem kỳ lương...</div>
-                    <div class="text-[11px] text-slate-600">HĐ tạo trong tháng tính <strong>Lương ĐG + Hoa hồng</strong> (nếu TT trong tháng) • HĐ kỳ trước TT trong tháng này chỉ tính <strong>Hoa hồng</strong>.</div>
                 </div>
             </div>
             <div class="flex flex-wrap items-center gap-2 bg-white px-3 py-2 rounded-xl border border-indigo-200 shadow-2xs">
@@ -880,6 +899,56 @@
                 <span class="text-[11px] text-slate-500">* Số liệu được tính tự động theo kỳ hợp đồng và trạng thái xuất hóa đơn / thanh toán.</span>
                 <button type="button" onclick="closeModal('debtStatusModal')" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold cursor-pointer">Đóng báo cáo</button>
             </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- CHANGE PASSWORD MODAL (ĐỔI MẬT KHẨU)                                  -->
+    <!-- ===================================================================== -->
+    <div id="changePasswordModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[95] flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-200">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                        <i data-lucide="key-round" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900">Đổi Mật Khẩu Tài Khoản</h3>
+                        <p id="changePwdUserSubtitle" class="text-xs text-slate-500">Cập nhật mật khẩu bảo mật cho tài khoản của bạn</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeModal('changePasswordModal')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="changePasswordForm" class="mt-4 space-y-3.5">
+                <div id="changePwdErrorBox" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium"></div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Mật khẩu hiện tại <span class="text-red-500">*</span></label>
+                    <input type="password" id="cpCurrentPassword" required autocomplete="current-password" placeholder="Nhập mật khẩu đang sử dụng"
+                        class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Mật khẩu mới (Tối thiểu 4 ký tự) <span class="text-red-500">*</span></label>
+                    <input type="password" id="cpNewPassword" required minlength="4" autocomplete="new-password" placeholder="Nhập mật khẩu mới"
+                        class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Nhập lại mật khẩu mới <span class="text-red-500">*</span></label>
+                    <input type="password" id="cpConfirmPassword" required minlength="4" autocomplete="new-password" placeholder="Xác nhận lại mật khẩu mới"
+                        class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+
+                <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+                    <button type="button" onclick="closeModal('changePasswordModal')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer">Hủy bỏ</button>
+                    <button type="submit" id="cpSubmitBtn" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5 cursor-pointer">
+                        <i data-lucide="check" class="w-4 h-4"></i>
+                        <span>Lưu Mật Khẩu Mới</span>
+                    </button>
+                </div>
+            </form>
         </div>
     </div>
 
@@ -1122,6 +1191,63 @@
             if (parts.length !== 3) return isoDate;
             return `${parts[2]}/${parts[1]}/${parts[0]}`;
         }
+
+        // Parse flexible Vietnamese date input: supports "dd/mm/yyyy", "dd-mm-yyyy", "ddmmyyyy", or "yyyy-mm-dd"
+        // Returns canonical ISO "yyyy-mm-dd", "" if empty, or null if invalid date
+        function parseFlexibleDateToISO(rawInput) {
+            const raw = String(rawInput || '').trim();
+            if (!raw) return '';
+
+            // Already ISO yyyy-mm-dd
+            const isoMatch = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+            if (isoMatch) {
+                const y = Number(isoMatch[1]);
+                const m = Number(isoMatch[2]);
+                const d = Number(isoMatch[3]);
+                return buildValidatedISODate(d, m, y);
+            }
+
+            // Compact 8 digits: ddmmyyyy (e.g. 20102026)
+            const compactMatch = raw.match(/^(\d{2})(\d{2})(\d{4})$/);
+            if (compactMatch) {
+                const d = Number(compactMatch[1]);
+                const m = Number(compactMatch[2]);
+                const y = Number(compactMatch[3]);
+                return buildValidatedISODate(d, m, y);
+            }
+
+            // Separated dd/mm/yyyy or dd-mm-yyyy or dd.mm.yyyy (supports 1 or 2 digit day/month)
+            const sepMatch = raw.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})$/);
+            if (sepMatch) {
+                const d = Number(sepMatch[1]);
+                const m = Number(sepMatch[2]);
+                const y = Number(sepMatch[3]);
+                return buildValidatedISODate(d, m, y);
+            }
+
+            return null;
+        }
+
+        function buildValidatedISODate(day, month, year) {
+            if (year < 1990 || year > 2100) return null;
+            if (month < 1 || month > 12) return null;
+            if (day < 1 || day > 31) return null;
+            const dt = new Date(year, month - 1, day);
+            if (dt.getFullYear() !== year || dt.getMonth() !== month - 1 || dt.getDate() !== day) {
+                return null;
+            }
+            const mm = String(month).padStart(2, '0');
+            const dd = String(day).padStart(2, '0');
+            return `${year}-${mm}-${dd}`;
+        }
+
+        window.syncPickerToModalDate = function(pickerId, textInputId) {
+            const picker = document.getElementById(pickerId);
+            const txt = document.getElementById(textInputId);
+            if (picker && txt && picker.value) {
+                txt.value = formatDateVN(picker.value);
+            }
+        };
 
         function getMonthYearFromDate(isoDate) {
             if (!isoDate || typeof isoDate !== 'string' || isoDate.length < 7) return '';
@@ -1491,6 +1617,10 @@
 
             document.getElementById('userDisplayName').textContent = activeProfileName;
             document.getElementById('userDisplayId').textContent = `@${activeUsername}`;
+            const ddFull = document.getElementById('dropdownUserFullName');
+            const ddHandle = document.getElementById('dropdownUserHandle');
+            if (ddFull) ddFull.textContent = activeProfileName;
+            if (ddHandle) ddHandle.textContent = `@${activeUsername}`;
             document.getElementById('googleClientIdInput').value = appState.googleClientId;
             document.getElementById('authScreen').classList.add('hidden');
             resetIdleTimer();
@@ -1584,6 +1714,7 @@
         });
 
         window.handleLogout = function(isAutoTimeout = false) {
+            toggleUserProfileMenu(false);
             if (idleLogoutTimer) {
                 clearTimeout(idleLogoutTimer);
                 idleLogoutTimer = null;
@@ -1685,6 +1816,115 @@
             const modalSvcDrop = document.getElementById('modalMultiServiceDropdown');
             if (modalSvcWrap && modalSvcDrop && !modalSvcWrap.contains(e.target)) {
                 modalSvcDrop.classList.add('hidden');
+            }
+            const userMenuWrap = document.getElementById('userMenuWrapper');
+            const userMenuDrop = document.getElementById('userProfileDropdown');
+            if (userMenuWrap && userMenuDrop && !userMenuWrap.contains(e.target)) {
+                userMenuDrop.classList.add('hidden');
+            }
+        });
+
+        window.toggleUserProfileMenu = function(forceState) {
+            const drop = document.getElementById('userProfileDropdown');
+            if (!drop) return;
+            if (typeof forceState === 'boolean') {
+                drop.classList.toggle('hidden', !forceState);
+            } else {
+                drop.classList.toggle('hidden');
+            }
+            if (window.lucide) window.lucide.createIcons();
+        };
+
+        window.openChangePasswordModal = function() {
+            toggleUserProfileMenu(false);
+            if (!activeUsername) return;
+            document.getElementById('changePasswordForm').reset();
+            const errBox = document.getElementById('changePwdErrorBox');
+            errBox.classList.add('hidden');
+            errBox.textContent = '';
+            document.getElementById('changePwdUserSubtitle').textContent = `Tài khoản: ${activeProfileName} (@${activeUsername})`;
+            openModal('changePasswordModal');
+            setTimeout(() => document.getElementById('cpCurrentPassword').focus(), 40);
+            if (window.lucide) window.lucide.createIcons();
+        };
+
+        document.getElementById('changePasswordForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!activeUsername) return;
+
+            const currentPwd = document.getElementById('cpCurrentPassword').value;
+            const newPwd = document.getElementById('cpNewPassword').value;
+            const confirmPwd = document.getElementById('cpConfirmPassword').value;
+            const errBox = document.getElementById('changePwdErrorBox');
+            const submitBtn = document.getElementById('cpSubmitBtn');
+
+            const showCpError = (msg) => {
+                errBox.textContent = msg;
+                errBox.classList.remove('hidden');
+            };
+
+            errBox.classList.add('hidden');
+
+            if (newPwd.length < 4) {
+                showCpError('Mật khẩu mới phải có tối thiểu 4 ký tự.');
+                return;
+            }
+            if (newPwd !== confirmPwd) {
+                showCpError('Mật khẩu mới nhập lại không trùng khớp!');
+                return;
+            }
+            if (newPwd === currentPwd) {
+                showCpError('Mật khẩu mới phải khác mật khẩu hiện tại.');
+                return;
+            }
+
+            const origBtnHtml = submitBtn.innerHTML;
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = `<span>Đang cập nhật...</span>`;
+
+            try {
+                if (db) {
+                    const userDocRef = getUserAccountDocRef(activeUsername);
+                    const snap = await getDoc(userDocRef);
+                    if (!snap.exists()) {
+                        showCpError('Không tìm thấy thông tin tài khoản trên hệ thống.');
+                        return;
+                    }
+                    const userData = snap.data();
+                    if (String(userData.password) !== String(currentPwd)) {
+                        showCpError('Mật khẩu hiện tại không chính xác!');
+                        return;
+                    }
+                    await setDoc(userDocRef, {
+                        password: newPwd,
+                        updatedAt: new Date().toISOString()
+                    }, { merge: true });
+                } else {
+                    const store = getLocalUsersStore();
+                    if (!store[activeUsername] || String(store[activeUsername].password) !== String(currentPwd)) {
+                        showCpError('Mật khẩu hiện tại không chính xác!');
+                        return;
+                    }
+                    store[activeUsername].password = newPwd;
+                    setLocalUsersStore(store);
+                }
+
+                // Sync local fallback store as well
+                const localStore = getLocalUsersStore();
+                if (localStore[activeUsername]) {
+                    localStore[activeUsername].password = newPwd;
+                    setLocalUsersStore(localStore);
+                }
+
+                closeModal('changePasswordModal');
+                showToast('Đổi mật khẩu thành công!', 'success');
+            } catch (err) {
+                console.error('Change password error:', err);
+                showCpError('Lỗi khi cập nhật mật khẩu. Vui lòng thử lại.');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = origBtnHtml;
+                if (window.lucide) window.lucide.createIcons();
             }
         });
         function getAllAvailableServices() {
@@ -2310,51 +2550,55 @@
                         eligibleUnitSalary, eligibleCommission, isPriorContractPaidThisMonth, isPaidInFutureMonth
                     } = item;
                     const hasInvoiceDate = Boolean(rec.invoiceDate && rec.invoiceDate.trim() !== '');
-                    // Row color class per business rules
-                    let rowColorClass = '';
-                    if (!isBilled && !isPaid) rowColorClass = 'row-unbilled-unpaid';
-                    else if (!isBilled && isPaid) rowColorClass = 'row-unbilled-paid';
-                    else if (isBilled && !isPaid) rowColorClass = 'row-billed-unpaid';
-                    else rowColorClass = 'row-billed-paid';
+                    let rowClass = 'row-unbilled-unpaid';
+                    if (!isBilled && !isPaid) rowClass = 'row-unbilled-unpaid';
+                    else if (!isBilled && isPaid) rowClass = 'row-unbilled-paid';
+                    else if (isBilled && !isPaid) rowClass = 'row-billed-unpaid';
+                    else rowClass = 'row-billed-paid';
 
-                    // Unit salary cell display
-                    let unitSalaryHtml = `<span class="font-bold">${formatCurrency(eligibleUnitSalary)}</span>`;
+                    const recServices = parseRecordServices(rec);
+                    const servicesHtml = recServices.length > 0
+                        ? `<div class="flex flex-wrap gap-1">${recServices.map(s => `<span class="inline-block px-2 py-0.5 rounded-md bg-white/85 border border-slate-300/80 text-[11px] font-semibold text-slate-800">${s}</span>`).join('')}</div>`
+                        : `<span class="text-[11px] italic opacity-60">Chưa chọn</span>`;
+
+                    const docStatusOptions = getAllAvailableDocStatuses().map(st =>
+                        `<option value="${st}" ${rec.docStatus === st ? 'selected' : ''}>${st}</option>`
+                    ).join('');
+
+                    let unitSalaryHtml = `<span class="font-bold text-indigo-800">${formatCurrency(eligibleUnitSalary)}</span>`;
                     if (isPriorContractPaidThisMonth) {
                         unitSalaryHtml = `
                             <div class="flex flex-col items-end">
-                                <span class="line-through opacity-55 text-[11px]">${formatCurrency(fullUnitSalary)}</span>
-                                <span class="text-[10px] font-bold px-1.5 py-0.2 rounded bg-slate-800/10">Đã lãnh kỳ ${contractPeriod}</span>
+                                <span class="line-through text-[10px] opacity-60">${formatCurrency(fullUnitSalary)}</span>
+                                <span class="text-[10px] font-semibold text-slate-500">Đã lãnh kỳ ${contractPeriod}</span>
                             </div>
                         `;
                     }
 
-                    // Commission cell display
-                    let commissionHtml = `<span class="font-bold">${formatCurrency(eligibleCommission)}</span>`;
-                    if (isPaidInFutureMonth) {
+                    let commissionHtml = `<span class="font-bold text-emerald-800">${formatCurrency(eligibleCommission)}</span>`;
+                    if (!isPaid) {
+                        commissionHtml = `<span class="text-[11px] opacity-60">0 ₫</span>`;
+                    } else if (isPaidInFutureMonth) {
                         commissionHtml = `
                             <div class="flex flex-col items-end">
-                                <span class="line-through opacity-55 text-[11px]">${formatCurrency(fullCommission)}</span>
-                                <span class="text-[10px] font-bold px-1.5 py-0.2 rounded bg-amber-500/20">Lãnh kỳ ${item.paymentPeriod}</span>
+                                <span class="line-through text-[10px] opacity-60">${formatCurrency(fullCommission)}</span>
+                                <span class="text-[10px] font-semibold text-amber-700">Nhận kỳ ${item.paymentPeriod}</span>
                             </div>
                         `;
                     }
 
                     return `
-                        <tr class="data-row ${rowColorClass} transition-colors">
-                            <td class="sticky-col-stt px-3 py-2.5 text-center font-bold border-r border-slate-300/60">${idx + 1}</td>
+                        <tr class="data-row ${rowClass}">
+                            <td class="sticky-col-stt px-3 py-2.5 text-center font-extrabold border-r border-slate-300/60">${idx + 1}</td>
                             <td class="px-3 py-2.5 whitespace-nowrap border-r border-slate-300/60 font-medium">${formatDateVN(rec.contractDate)}</td>
                             <td class="px-2.5 py-2 whitespace-nowrap border-r border-slate-300/60">
-                                <select onchange="inlineUpdateField('${rec.id}', 'docStatus', this.value)" class="cell-input">
-                                    ${getAllAvailableDocStatuses().map(st => `<option value="${st}" ${rec.docStatus === st ? 'selected' : ''}>${st}</option>`).join('')}
+                                <select onchange="inlineUpdateField('${rec.id}', 'docStatus', this.value)" class="cell-input font-semibold">
+                                    ${docStatusOptions}
                                 </select>
                             </td>
                             <td class="px-3 py-2.5 whitespace-nowrap border-r border-slate-300/60 font-mono font-semibold">${rec.paymentCode || ''}</td>
-                            <td class="px-3 py-2.5 whitespace-nowrap border-r border-slate-300/60 font-mono font-semibold">${rec.subscriberCode || ''}</td>
-                            <td class="px-2.5 py-2 border-r border-slate-300/60">
-                                <div class="flex flex-wrap gap-1 max-w-[220px]">
-                                    ${parseRecordServices(rec).map(s => `<span class="inline-block px-1.5 py-0.5 rounded-md bg-white/85 border border-slate-300/80 text-[11px] font-semibold leading-tight">${s}</span>`).join('') || '<span class="text-[11px] italic opacity-60">Chưa chọn DV</span>'}
-                                </div>
-                            </td>
+                            <td class="px-3 py-2.5 whitespace-nowrap border-r border-slate-300/60 font-mono">${rec.subscriberCode || ''}</td>
+                            <td class="px-3 py-2 border-r border-slate-300/60">${servicesHtml}</td>
                             <td class="px-3 py-2.5 whitespace-nowrap border-r border-slate-300/60 font-mono">${rec.taxId || ''}</td>
                             <td class="px-3 py-2.5 border-r border-slate-300/60 font-bold">
                                 <div>${rec.customerName || ''}</div>
@@ -2373,11 +2617,22 @@
                                     class="cell-input w-[54px] text-center font-semibold">
                             </td>
 
-                            <!-- Ngày xuất hóa đơn -->
+                            <!-- Ngày xuất hóa đơn (Nhập dd/mm/yyyy hoặc ddmmyyyy + lịch chọn nhanh) -->
                             <td class="px-2.5 py-2 whitespace-nowrap border-r border-slate-300/60">
-                                <input type="date" value="${rec.invoiceDate || ''}"
-                                    onchange="inlineUpdateField('${rec.id}', 'invoiceDate', this.value)"
-                                    class="cell-input w-[122px]">
+                                <div class="relative inline-flex items-center">
+                                    <input type="text" inputmode="numeric" maxlength="10"
+                                        value="${formatDateVN(rec.invoiceDate || '')}"
+                                        placeholder="dd/mm/yyyy"
+                                        title="Nhập dạng dd/mm/yyyy hoặc ddmmyyyy (VD: 20/10/2026 hoặc 20102026)"
+                                        onchange="inlineUpdateField('${rec.id}', 'invoiceDate', this.value, this)"
+                                        class="cell-input w-[114px] pr-6 font-mono">
+                                    <label class="absolute right-1.5 text-slate-400 hover:text-blue-600 cursor-pointer" title="Chọn trên lịch">
+                                        <i data-lucide="calendar" class="w-3 h-3"></i>
+                                        <input type="date" tabindex="-1" value="${rec.invoiceDate || ''}"
+                                            onchange="inlineUpdateField('${rec.id}', 'invoiceDate', this.value)"
+                                            class="sr-only">
+                                    </label>
+                                </div>
                             </td>
 
                             <!-- Số hóa đơn (Chỉ được nhập khi có Ngày xuất hóa đơn) -->
@@ -2389,11 +2644,22 @@
                                     class="cell-input w-[96px] font-mono">
                             </td>
 
-                            <!-- Ngày thanh toán -->
+                            <!-- Ngày thanh toán (Nhập dd/mm/yyyy hoặc ddmmyyyy + lịch chọn nhanh) -->
                             <td class="px-2.5 py-2 whitespace-nowrap border-r border-slate-300/60">
-                                <input type="date" value="${rec.paymentDate || ''}"
-                                    onchange="inlineUpdateField('${rec.id}', 'paymentDate', this.value)"
-                                    class="cell-input w-[122px]">
+                                <div class="relative inline-flex items-center">
+                                    <input type="text" inputmode="numeric" maxlength="10"
+                                        value="${formatDateVN(rec.paymentDate || '')}"
+                                        placeholder="dd/mm/yyyy"
+                                        title="Nhập dạng dd/mm/yyyy hoặc ddmmyyyy (VD: 05/11/2026 hoặc 05112026)"
+                                        onchange="inlineUpdateField('${rec.id}', 'paymentDate', this.value, this)"
+                                        class="cell-input w-[114px] pr-6 font-mono">
+                                    <label class="absolute right-1.5 text-slate-400 hover:text-blue-600 cursor-pointer" title="Chọn trên lịch">
+                                        <i data-lucide="calendar" class="w-3 h-3"></i>
+                                        <input type="date" tabindex="-1" value="${rec.paymentDate || ''}"
+                                            onchange="inlineUpdateField('${rec.id}', 'paymentDate', this.value)"
+                                            class="sr-only">
+                                    </label>
+                                </div>
                             </td>
 
                             <!-- Thanh toán (Tự động theo Ngày thanh toán) -->
@@ -2529,7 +2795,7 @@
         };
 
         // Inline Edit Handler
-        window.inlineUpdateField = function(id, field, rawVal) {
+        window.inlineUpdateField = function(id, field, rawVal, inputEl) {
             const rec = appState.records.find(r => r.id === id);
             if (!rec) return;
 
@@ -2540,7 +2806,15 @@
                 return;
             }
 
-            if (field === 'unitSalaryPct' || field === 'commissionPct' || field === 'equipmentFee' || field === 'equipmentQty') {
+            if (field === 'invoiceDate' || field === 'paymentDate') {
+                const parsedIso = parseFlexibleDateToISO(rawVal);
+                if (parsedIso === null) {
+                    showToast('Ngày không hợp lệ! Vui lòng nhập đúng định dạng dd/mm/yyyy hoặc ddmmyyyy (VD: 20/10/2026 hoặc 20102026).', 'error');
+                    if (inputEl) inputEl.value = formatDateVN(rec[field] || '');
+                    return;
+                }
+                rec[field] = parsedIso;
+            } else if (field === 'unitSalaryPct' || field === 'commissionPct' || field === 'equipmentFee' || field === 'equipmentQty') {
                 rec[field] = Math.max(0, Number(rawVal) || 0);
             } else {
                 rec[field] = String(rawVal || '').trim();
@@ -2561,12 +2835,32 @@
             scheduleAutoSave();
         };
 
-        window.onModalInvoiceDateChange = function() {
-            const invDate = document.getElementById('fInvoiceDate').value;
+        window.onModalInvoiceDateChange = function(showErr = false) {
+            const invInput = document.getElementById('fInvoiceDate');
+            const invPicker = document.getElementById('fInvoiceDatePicker');
             const invNoInput = document.getElementById('fInvoiceNo');
             const hint = document.getElementById('fInvoiceHint');
-            if (!invNoInput || !hint) return;
-            if (invDate) {
+            if (!invInput || !invNoInput || !hint) return;
+
+            const parsedIso = parseFlexibleDateToISO(invInput.value);
+            if (parsedIso === null) {
+                if (showErr) {
+                    showToast('Ngày xuất hóa đơn không hợp lệ! Nhập dạng dd/mm/yyyy hoặc ddmmyyyy.', 'error');
+                }
+                invInput.classList.add('border-red-500');
+                invNoInput.value = '';
+                invNoInput.disabled = true;
+                invNoInput.classList.add('bg-slate-100');
+                invNoInput.classList.remove('bg-white');
+                hint.textContent = "Định dạng ngày chưa đúng (VD: 20/10/2026 hoặc 20102026).";
+                return;
+            }
+
+            invInput.classList.remove('border-red-500');
+            invInput.value = parsedIso ? formatDateVN(parsedIso) : '';
+            if (invPicker) invPicker.value = parsedIso || '';
+
+            if (parsedIso) {
                 invNoInput.disabled = false;
                 invNoInput.classList.remove('bg-slate-100');
                 invNoInput.classList.add('bg-white');
@@ -2580,11 +2874,32 @@
             }
         };
 
-        window.onModalPaymentDateChange = function() {
-            const payDate = document.getElementById('fPaymentDate').value;
+        window.onModalPaymentDateChange = function(showErr = false) {
+            const payInput = document.getElementById('fPaymentDate');
+            const payPicker = document.getElementById('fPaymentDatePicker');
             const commInput = document.getElementById('fCommissionPct');
             const hint = document.getElementById('fCommissionHint');
-            if (payDate) {
+            if (!payInput || !commInput || !hint) return;
+
+            const parsedIso = parseFlexibleDateToISO(payInput.value);
+            if (parsedIso === null) {
+                if (showErr) {
+                    showToast('Ngày thanh toán không hợp lệ! Nhập dạng dd/mm/yyyy hoặc ddmmyyyy.', 'error');
+                }
+                payInput.classList.add('border-red-500');
+                commInput.value = 0;
+                commInput.disabled = true;
+                commInput.classList.add('bg-slate-100');
+                commInput.classList.remove('bg-white');
+                hint.textContent = "Định dạng ngày chưa đúng (VD: 05/11/2026 hoặc 05112026).";
+                return;
+            }
+
+            payInput.classList.remove('border-red-500');
+            payInput.value = parsedIso ? formatDateVN(parsedIso) : '';
+            if (payPicker) payPicker.value = parsedIso || '';
+
+            if (parsedIso) {
                 commInput.disabled = false;
                 commInput.classList.remove('bg-slate-100');
                 commInput.classList.add('bg-white');
@@ -2610,10 +2925,12 @@
             document.getElementById('fContractDate').value = today;
             document.getElementById('fEquipmentFee').value = 0;
             document.getElementById('fEquipmentQty').value = 0;
+            document.getElementById('fInvoiceDate').value = '';
+            document.getElementById('fPaymentDate').value = '';
             document.getElementById('fUnitSalaryPct').value = 10;
             document.getElementById('fCommissionPct').value = 0;
-            onModalInvoiceDateChange();
-            onModalPaymentDateChange();
+            onModalInvoiceDateChange(false);
+            onModalPaymentDateChange(false);
             openModal('recordModal');
             if (window.lucide) window.lucide.createIcons();
         };
@@ -2636,15 +2953,15 @@
             document.getElementById('fFeePreTax').value = rec.feePreTax || 0;
             document.getElementById('fEquipmentFee').value = rec.equipmentFee || 0;
             document.getElementById('fEquipmentQty').value = rec.equipmentQty || 0;
-            document.getElementById('fInvoiceDate').value = rec.invoiceDate || '';
+            document.getElementById('fInvoiceDate').value = formatDateVN(rec.invoiceDate || '');
             document.getElementById('fInvoiceNo').value = rec.invoiceDate ? (rec.invoiceNo || '') : '';
-            document.getElementById('fPaymentDate').value = rec.paymentDate || '';
+            document.getElementById('fPaymentDate').value = formatDateVN(rec.paymentDate || '');
             document.getElementById('fUnitSalaryPct').value = rec.unitSalaryPct !== undefined ? rec.unitSalaryPct : 10;
             document.getElementById('fCommissionPct').value = rec.paymentDate ? (rec.commissionPct || 0) : 0;
             document.getElementById('fNote').value = rec.note || '';
 
-            onModalInvoiceDateChange();
-            onModalPaymentDateChange();
+            onModalInvoiceDateChange(false);
+            onModalPaymentDateChange(false);
             openModal('recordModal');
             if (window.lucide) window.lucide.createIcons();
         };
@@ -2661,10 +2978,23 @@
                 showToast('Vui lòng chọn ít nhất 1 loại dịch vụ!', 'warning');
                 return;
             }
-            const editId = document.getElementById('editRecordId').value;
-            const invoiceDate = document.getElementById('fInvoiceDate').value;
-            const paymentDate = document.getElementById('fPaymentDate').value;
+            const rawInvoiceDate = document.getElementById('fInvoiceDate').value;
+            const rawPaymentDate = document.getElementById('fPaymentDate').value;
+            const invoiceDate = parseFlexibleDateToISO(rawInvoiceDate);
+            const paymentDate = parseFlexibleDateToISO(rawPaymentDate);
 
+            if (invoiceDate === null) {
+                showToast('Ngày xuất hóa đơn không hợp lệ! Nhập dạng dd/mm/yyyy hoặc ddmmyyyy.', 'error');
+                document.getElementById('fInvoiceDate').focus();
+                return;
+            }
+            if (paymentDate === null) {
+                showToast('Ngày thanh toán không hợp lệ! Nhập dạng dd/mm/yyyy hoặc ddmmyyyy.', 'error');
+                document.getElementById('fPaymentDate').focus();
+                return;
+            }
+
+            const editId = document.getElementById('editRecordId').value;
             const recordPayload = {
                 id: editId || `rec_${Date.now()}`,
                 contractDate: document.getElementById('fContractDate').value,
