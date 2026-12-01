@@ -136,7 +136,7 @@
     <div id="toastContainer" class="fixed bottom-4 right-4 z-[100] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
     <!-- Custom Confirm Modal -->
-    <div id="confirmModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[90] flex items-center justify-center p-4">
+    <div id="confirmModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[110] flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 border border-slate-200">
             <div class="flex items-center gap-3 mb-3">
                 <div class="w-10 h-10 rounded-xl bg-red-100 text-red-600 flex items-center justify-center shrink-0">
@@ -1683,6 +1683,44 @@
             renderAll();
             scheduleAutoSave();
             showToast(`Đã đổi tên thành "${newValue}".`, 'success');
+        };
+
+        window.deleteCustomOption = async function(type, itemValue) {
+            const label = type === 'service' ? 'loại dịch vụ' : 'trạng thái hồ sơ';
+            const confirmed = await showConfirmDialog(
+                `Xóa ${label}`,
+                `Bạn có chắc chắn muốn xóa "${itemValue}" khỏi danh sách ${label} không?`
+            );
+            if (!confirmed) return;
+
+            if (type === 'service') {
+                appState.services = appState.services.filter(s => s !== itemValue);
+                modalSelectedServices = modalSelectedServices.filter(s => s !== itemValue);
+                appState.records.forEach(rec => {
+                    const updated = parseRecordServices(rec).filter(s => s !== itemValue);
+                    rec.services = updated;
+                    rec.service = updated.join(', ');
+                });
+            } else {
+                const remaining = getAllAvailableDocStatuses().filter(st => st !== itemValue);
+                if (remaining.length === 0) {
+                    showToast('Phải giữ lại ít nhất 1 trạng thái hồ sơ!', 'warning');
+                    return;
+                }
+                const fallbackStatus = remaining[0];
+                appState.docStatuses = appState.docStatuses.filter(st => st !== itemValue);
+                appState.records.forEach(rec => {
+                    if (rec.docStatus === itemValue) {
+                        rec.docStatus = fallbackStatus;
+                    }
+                });
+            }
+
+            populateServiceSelects();
+            renderCustomOptionExistingList();
+            renderAll();
+            scheduleAutoSave();
+            showToast(`Đã xóa "${itemValue}" khỏi danh sách ${label}.`, 'info');
         };
 
         function populateServiceSelects() {
