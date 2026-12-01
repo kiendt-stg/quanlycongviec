@@ -726,8 +726,17 @@
         import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         // =========================================================================
-        // 1. FIREBASE SETUP & GLOBAL STATE
+        // 1. DÁN CẤU HÌNH FIREBASE CỦA BẠN VÀO ĐÂY (ĐỂ ĐỒNG BỘ DỮ LIỆU ĐA THIẾT BỊ)
         // =========================================================================
+        const MANUAL_FIREBASE_CONFIG = {
+            apiKey: "AIzaSyB7qHYQpVRXoG6JrL36FpZFNMNB4jQBg40",
+            authDomain: "congviec-f0f8c.firebaseapp.com",
+            projectId: "congviec-f0f8c",
+            storageBucket: "congviec-f0f8c.firebasestorage.app",
+            messagingSenderId: "413070619583",
+            appId: "1:413070619583:web:2e21c686ef02197554270a"
+        };
+
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'vnpt-worklog-payroll-app';
         let db = null;
         let auth = null;
@@ -739,8 +748,14 @@
         let isSaving = false;
 
         try {
+            let firebaseConfig = null;
             if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-                const firebaseConfig = JSON.parse(__firebase_config);
+                firebaseConfig = JSON.parse(__firebase_config);
+            } else if (MANUAL_FIREBASE_CONFIG.apiKey && MANUAL_FIREBASE_CONFIG.apiKey !== "DAN_API_KEY_CUA_BAN_VAO_DAY") {
+                firebaseConfig = MANUAL_FIREBASE_CONFIG;
+            }
+
+            if (firebaseConfig) {
                 const app = initializeApp(firebaseConfig);
                 db = getFirestore(app);
                 auth = getAuth(app);
