@@ -330,17 +330,33 @@
                         <input type="date" id="fContractDate" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Loại dịch vụ <span class="text-red-500">*</span></label>
-                        <select id="fService" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none"></select>
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="text-xs font-semibold text-slate-700">Loại dịch vụ (Chọn nhiều) <span class="text-red-500">*</span></label>
+                            <button type="button" onclick="promptAddCustomOption('service')" class="inline-flex items-center gap-0.5 text-[11px] font-bold text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-2 py-0.5 rounded-md transition cursor-pointer">
+                                <i data-lucide="plus" class="w-3 h-3"></i>
+                                <span>Thêm DV</span>
+                            </button>
+                        </div>
+                        <div class="relative" id="modalMultiServiceWrapper">
+                            <button type="button" id="modalMultiServiceBtn" onclick="toggleModalMultiServiceDropdown()"
+                                class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white text-left flex items-center justify-between gap-2 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                                <span id="modalMultiServiceLabel" class="truncate text-slate-700 font-medium">Chọn loại dịch vụ...</span>
+                                <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                            </button>
+                            <div id="modalMultiServiceDropdown" class="hidden absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-xl p-2 z-50 max-h-48 overflow-y-auto space-y-1">
+                                <!-- Checkboxes rendered dynamically -->
+                            </div>
+                        </div>
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Trạng thái hồ sơ</label>
-                        <select id="fDocStatus" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
-                            <option value="Đủ hồ sơ">Đủ hồ sơ</option>
-                            <option value="Thiếu hồ sơ">Thiếu hồ sơ</option>
-                            <option value="Chờ ký số">Chờ ký số</option>
-                            <option value="Đã bàn giao">Đã bàn giao</option>
-                        </select>
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="text-xs font-semibold text-slate-700">Trạng thái hồ sơ</label>
+                            <button type="button" onclick="promptAddCustomOption('docStatus')" class="inline-flex items-center gap-0.5 text-[11px] font-bold text-emerald-700 hover:text-emerald-900 bg-emerald-50 hover:bg-emerald-100 px-2 py-0.5 rounded-md transition cursor-pointer">
+                                <i data-lucide="plus" class="w-3 h-3"></i>
+                                <span>Thêm TT</span>
+                            </button>
+                        </div>
+                        <select id="fDocStatus" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none"></select>
                     </div>
                 </div>
 
@@ -448,7 +464,7 @@
                     <span class="hidden md:inline">Xuất Excel</span>
                 </button>
 
-                <button type="button" onclick="openModal('driveModal')" class="px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer" title="Cấu hình & sao lưu Google Drive">
+                    <button type="button" onclick="openModal('driveModal')" class="px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer" title="Cấu hình & sao lưu Google Drive">
                     <i data-lucide="hard-drive" class="w-3.5 h-3.5"></i>
                     <span class="hidden sm:inline">Google Drive</span>
                 </button>
@@ -536,22 +552,30 @@
                     <span>Thêm Công Việc</span>
                 </button>
 
-                <!-- Payroll Period Selector (Kỳ lương Tháng/Năm) + Live Net Salary Pill -->
-                <div class="flex flex-wrap items-center gap-2 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-xl">
-                    <div class="flex items-center gap-1.5">
-                        <i data-lucide="calendar-check" class="w-4 h-4 text-amber-600 shrink-0"></i>
-                        <label for="filterPayrollPeriod" class="text-xs font-bold text-amber-900 whitespace-nowrap">Kỳ lương:</label>
-                        <select id="filterPayrollPeriod" onchange="syncPayrollSelects('toolbar'); renderAll();" class="bg-white border border-amber-300 rounded-lg px-2 py-1 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500">
-                            <option value="ALL">Tất cả các kỳ</option>
-                        </select>
-                    </div>
-                    <div id="toolbarPayrollQuickSum" class="hidden sm:flex items-center gap-1.5 pl-2 border-l border-amber-300 text-xs">
-                        <span class="text-amber-800 font-medium">Lương nhận:</span>
-                        <span id="toolbarPayrollQuickAmount" class="font-extrabold text-emerald-700 bg-white px-2 py-0.5 rounded-lg border border-emerald-200 shadow-2xs">0 ₫</span>
+                <!-- Quick Add Service & Doc Status Buttons -->
+                <button type="button" onclick="promptAddCustomOption('service')" class="px-2.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold transition flex items-center gap-1 cursor-pointer" title="Thêm loại dịch vụ mới vào danh mục">
+                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                    <span>Dịch vụ</span>
+                </button>
+                <button type="button" onclick="promptAddCustomOption('docStatus')" class="px-2.5 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 text-xs font-bold transition flex items-center gap-1 cursor-pointer" title="Thêm trạng thái hồ sơ mới vào danh mục">
+                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                    <span>Trạng thái HS</span>
+                </button>
+
+                <!-- Quick Payroll Period Selector -->
+                <div class="flex items-center gap-2 bg-amber-50 border border-amber-200 rounded-xl px-3 py-1.5">
+                    <i data-lucide="calendar-check" class="w-4 h-4 text-amber-600 shrink-0"></i>
+                    <label for="filterPayrollPeriod" class="text-xs font-bold text-amber-900 whitespace-nowrap">Kỳ lương:</label>
+                    <select id="filterPayrollPeriod" onchange="syncPayrollSelects('toolbar'); renderAll();" class="bg-white border border-amber-300 rounded-lg px-2 py-1 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                        <option value="ALL">Tất cả các kỳ</option>
+                    </select>
+                    <div id="toolbarPayrollQuickSum" class="hidden items-center gap-1.5 pl-2 border-l border-amber-300 text-xs whitespace-nowrap">
+                        <span class="text-amber-900 font-semibold">Lương nhận:</span>
+                        <span id="toolbarPayrollQuickAmount" class="font-extrabold text-emerald-700 bg-white px-2 py-0.5 rounded-md border border-emerald-200 shadow-2xs">0 ₫</span>
                     </div>
                 </div>
 
-                <!-- COMPACT FILTER POPOVER CONTAINER -->
+                <!-- Compact Grouped Filter Button & Popover -->
                 <div class="relative" id="compactFilterWrapper">
                     <button type="button" id="toggleFilterBtn" onclick="toggleFilterPopover()"
                         class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300/80 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
@@ -614,10 +638,6 @@
                                 <label class="block text-[11px] font-semibold text-slate-600 mb-1">Trạng thái hồ sơ</label>
                                 <select id="filterDocStatus" onchange="renderAll()" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs bg-white focus:outline-none">
                                     <option value="ALL">Tất cả hồ sơ</option>
-                                    <option value="Đủ hồ sơ">Đủ hồ sơ</option>
-                                    <option value="Thiếu hồ sơ">Thiếu hồ sơ</option>
-                                    <option value="Chờ ký số">Chờ ký số</option>
-                                    <option value="Đã bàn giao">Đã bàn giao</option>
                                 </select>
                             </div>
                         </div>
@@ -683,8 +703,18 @@
                         <tr>
                             <th class="sticky-col-stt px-3 py-3 font-bold text-center border-r border-slate-700 w-12">STT</th>
                             <th class="px-3 py-3 font-bold border-r border-slate-700">Ngày tạo HĐ</th>
-                            <th class="px-3 py-3 font-bold border-r border-slate-700">Trạng thái hồ sơ</th>
-                            <th class="px-3 py-3 font-bold border-r border-slate-700">Loại dịch vụ</th>
+                            <th class="px-3 py-3 font-bold border-r border-slate-700">
+                                <div class="flex items-center justify-between gap-1.5">
+                                    <span>Trạng thái hồ sơ</span>
+                                    <button type="button" onclick="promptAddCustomOption('docStatus')" title="Thêm trạng thái hồ sơ mới" class="px-1.5 py-0.5 rounded bg-slate-700 hover:bg-emerald-600 text-[10px] text-white font-bold transition cursor-pointer">+ Thêm</button>
+                                </div>
+                            </th>
+                            <th class="px-3 py-3 font-bold border-r border-slate-700 min-w-[190px]">
+                                <div class="flex items-center justify-between gap-1.5">
+                                    <span>Loại dịch vụ</span>
+                                    <button type="button" onclick="promptAddCustomOption('service')" title="Thêm loại dịch vụ mới" class="px-1.5 py-0.5 rounded bg-slate-700 hover:bg-blue-600 text-[10px] text-white font-bold transition cursor-pointer">+ Thêm</button>
+                                </div>
+                            </th>
                             <th class="px-3 py-3 font-bold border-r border-slate-700">MST / CCCD</th>
                             <th class="px-3 py-3 font-bold border-r border-slate-700 min-w-[200px]">Tên khách hàng</th>
                             <th class="px-3 py-3 font-bold border-r border-slate-700 min-w-[130px]">Gói cước</th>
@@ -700,17 +730,53 @@
                             <th class="px-3 py-3 font-bold text-center">Thao tác</th>
                         </tr>
                     </thead>
-                    <tbody id="recordsTableBody" class="divide-y divide-slate-300/70">
+                    <tbody id="recordsTableBody" class="divide-y divide-slate-300/60">
                         <!-- Rendered dynamically -->
                     </tbody>
                     <tfoot id="recordsTableFooter" class="bg-slate-900 text-white font-bold text-xs sticky bottom-0 z-20">
-                        <!-- Totals rendered dynamically -->
+                        <!-- Rendered dynamically -->
                     </tfoot>
                 </table>
             </div>
         </section>
-
     </main>
+
+    <!-- Custom Prompt Modal (Replaces window.prompt for adding/managing Service / Doc Status) -->
+    <div id="customOptionModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[95] flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-5 border border-slate-200">
+            <div class="flex items-center justify-between pb-2.5 border-b border-slate-100">
+                <h3 id="customOptionModalTitle" class="text-sm font-extrabold text-slate-900">Quản lý danh mục</h3>
+                <button type="button" onclick="closeModal('customOptionModal')" class="p-1 rounded-lg text-slate-400 hover:text-slate-700">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <form id="customOptionForm" class="mt-3.5 space-y-3">
+                <input type="hidden" id="customOptionType">
+                <div>
+                    <label id="customOptionInputLabel" class="block text-xs font-semibold text-slate-700 mb-1">Tên mục mới</label>
+                    <div class="flex items-center gap-2">
+                        <input type="text" id="customOptionInputValue" required placeholder="Nhập tên..."
+                            class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        <button type="submit" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-sm shrink-0 cursor-pointer">+ Thêm</button>
+                    </div>
+                </div>
+            </form>
+
+            <!-- Existing Catalog Items with Delete Buttons -->
+            <div class="mt-4 pt-3 border-t border-slate-100">
+                <div class="flex items-center justify-between mb-2">
+                    <span id="customOptionListTitle" class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Danh sách hiện có (Nhấn thùng rác để xóa)</span>
+                </div>
+                <div id="customOptionExistingList" class="max-h-52 overflow-y-auto space-y-1.5 pr-1">
+                    <!-- Rendered dynamically -->
+                </div>
+            </div>
+
+            <div class="flex items-center justify-end pt-3 mt-3 border-t border-slate-100">
+                <button type="button" onclick="closeModal('customOptionModal')" class="px-4 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-900 text-white cursor-pointer">Đóng</button>
+            </div>
+        </div>
+    </div>
 
     <!-- ===================================================================== -->
     <!-- FIREBASE & APPLICATION LOGIC                                          -->
@@ -795,11 +861,19 @@
             "Dịch vụ số khác"
         ];
 
+        const DEFAULT_DOC_STATUSES = [
+            "Đủ hồ sơ",
+            "Thiếu hồ sơ",
+            "Chờ ký số",
+            "Đã bàn giao"
+        ];
+
         const SAMPLE_RECORDS = [
             {
                 id: "rec_sample_1",
                 contractDate: "2026-10-18",
                 docStatus: "Đủ hồ sơ",
+                services: ["VNPT-Invoice (Hóa đơn điện tử)"],
                 service: "VNPT-Invoice (Hóa đơn điện tử)",
                 taxId: "1801678912",
                 customerName: "Công ty CP Xây Dựng Cần Thơ",
@@ -816,6 +890,7 @@
                 id: "rec_sample_2",
                 contractDate: "2026-11-08",
                 docStatus: "Đủ hồ sơ",
+                services: ["VNPT-BHXH"],
                 service: "VNPT-BHXH",
                 taxId: "1801789456",
                 customerName: "Doanh Nghiệp Tư Nhân Minh Phát",
@@ -832,6 +907,7 @@
                 id: "rec_sample_3",
                 contractDate: "2026-11-15",
                 docStatus: "Thiếu hồ sơ",
+                services: ["VNPT-CA (Chữ ký số)"],
                 service: "VNPT-CA (Chữ ký số)",
                 taxId: "1801899111",
                 customerName: "Hộ Kinh Doanh Hoàng Gia",
@@ -849,26 +925,40 @@
         const appState = {
             records: [],
             services: [...DEFAULT_SERVICES],
+            docStatuses: [...DEFAULT_DOC_STATUSES],
             googleClientId: ""
         };
+
+        let modalSelectedServices = [];
+        let openInlineServiceRecordId = null;
+
+        function parseRecordServices(rec) {
+            if (Array.isArray(rec.services) && rec.services.length > 0) {
+                return rec.services.map(s => String(s).trim()).filter(Boolean);
+            }
+            if (rec.service && typeof rec.service === 'string') {
+                return rec.service.split(',').map(s => s.trim()).filter(Boolean);
+            }
+            return [];
+        }
 
         function showToast(message, type = 'info') {
             const container = document.getElementById('toastContainer');
             if (!container) return;
-            const toast = document.createElement('div');
             const colors = {
                 success: 'bg-emerald-600 text-white border-emerald-700',
                 error: 'bg-red-600 text-white border-red-700',
                 warning: 'bg-amber-500 text-slate-950 border-amber-600',
                 info: 'bg-slate-800 text-white border-slate-900'
             };
-            toast.className = `toast-item pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-xs font-semibold flex items-center justify-between gap-2 ${colors[type] || colors.info}`;
-            toast.innerHTML = `<span>${message}</span>`;
-            container.appendChild(toast);
+            const el = document.createElement('div');
+            el.className = `toast-item pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-xs font-semibold flex items-center justify-between gap-3 ${colors[type] || colors.info}`;
+            el.innerHTML = `<span>${message}</span>`;
+            container.appendChild(el);
             setTimeout(() => {
-                toast.style.opacity = '0';
-                toast.style.transition = 'opacity 0.25s ease';
-                setTimeout(() => toast.remove(), 260);
+                el.style.opacity = '0';
+                el.style.transition = 'opacity 0.25s ease';
+                setTimeout(() => el.remove(), 260);
             }, 3400);
         }
 
@@ -1113,6 +1203,7 @@
                         password,
                         records: initialRecords,
                         services: initialServices,
+                        docStatuses: [...DEFAULT_DOC_STATUSES],
                         googleClientId: "",
                         createdAt: new Date().toISOString(),
                         updatedAt: new Date().toISOString()
@@ -1131,6 +1222,7 @@
                         password,
                         records: initialRecords,
                         services: initialServices,
+                        docStatuses: [...DEFAULT_DOC_STATUSES],
                         googleClientId: ""
                     };
                     setLocalUsersStore(store);
@@ -1138,7 +1230,7 @@
 
                 localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ username, displayName }));
                 saveRecentAccount(username, displayName);
-                await enterWorkspace(username, displayName, initialRecords, initialServices, "");
+                await enterWorkspace(username, displayName, initialRecords, initialServices, "", [...DEFAULT_DOC_STATUSES]);
                 showToast(`Tạo tài khoản "@${username}" thành công!`, 'success');
             } catch (err) {
                 console.error("Registration error:", err);
@@ -1198,7 +1290,8 @@
                         displayName,
                         userData.records || [],
                         userData.services || [...DEFAULT_SERVICES],
-                        userData.googleClientId || ""
+                        userData.googleClientId || "",
+                        userData.docStatuses || [...DEFAULT_DOC_STATUSES]
                     );
                     showToast(`Xin chào ${displayName}! Dữ liệu đã được tải đồng bộ.`, 'success');
                 } else {
@@ -1218,7 +1311,7 @@
                     }
                     localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ username, displayName: userData.displayName }));
                     saveRecentAccount(username, userData.displayName);
-                    await enterWorkspace(username, userData.displayName, userData.records || [], userData.services || [...DEFAULT_SERVICES], "");
+                    await enterWorkspace(username, userData.displayName, userData.records || [], userData.services || [...DEFAULT_SERVICES], "", userData.docStatuses || [...DEFAULT_DOC_STATUSES]);
                 }
             } catch (err) {
                 console.error("Login error:", err);
@@ -1244,7 +1337,7 @@
                     const d = snap.data();
                     localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ username: demoUser, displayName: d.displayName || demoDisplay }));
                     saveRecentAccount(demoUser, d.displayName || demoDisplay);
-                    await enterWorkspace(demoUser, d.displayName || demoDisplay, d.records || [], d.services || [...DEFAULT_SERVICES], d.googleClientId || "");
+                    await enterWorkspace(demoUser, d.displayName || demoDisplay, d.records || [], d.services || [...DEFAULT_SERVICES], d.googleClientId || "", d.docStatuses || [...DEFAULT_DOC_STATUSES]);
                 } else {
                     const initRecs = JSON.parse(JSON.stringify(SAMPLE_RECORDS));
                     await setDoc(userDocRef, {
@@ -1253,29 +1346,31 @@
                         password: '1234',
                         records: initRecs,
                         services: [...DEFAULT_SERVICES],
+                        docStatuses: [...DEFAULT_DOC_STATUSES],
                         googleClientId: "",
                         createdAt: new Date().toISOString(),
                         updatedAt: new Date().toISOString()
                     });
                     localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ username: demoUser, displayName: demoDisplay }));
                     saveRecentAccount(demoUser, demoDisplay);
-                    await enterWorkspace(demoUser, demoDisplay, initRecs, [...DEFAULT_SERVICES], "");
+                    await enterWorkspace(demoUser, demoDisplay, initRecs, [...DEFAULT_SERVICES], "", [...DEFAULT_DOC_STATUSES]);
                 }
             } else {
                 const initRecs = JSON.parse(JSON.stringify(SAMPLE_RECORDS));
                 localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ username: demoUser, displayName: demoDisplay }));
                 saveRecentAccount(demoUser, demoDisplay);
-                await enterWorkspace(demoUser, demoDisplay, initRecs, [...DEFAULT_SERVICES], "");
+                await enterWorkspace(demoUser, demoDisplay, initRecs, [...DEFAULT_SERVICES], "", [...DEFAULT_DOC_STATUSES]);
             }
             showToast('Đã vào tài khoản mẫu (kinhdoanh_vnpt / MK: 1234).', 'success');
         });
 
-        async function enterWorkspace(username, displayName, records, services, googleClientId) {
+        async function enterWorkspace(username, displayName, records, services, googleClientId, docStatuses) {
             activeUsername = username;
             activeProfileName = displayName;
 
             appState.records = Array.isArray(records) ? records : [];
             appState.services = Array.isArray(services) && services.length ? services : [...DEFAULT_SERVICES];
+            appState.docStatuses = Array.isArray(docStatuses) && docStatuses.length ? docStatuses : [...DEFAULT_DOC_STATUSES];
             appState.googleClientId = googleClientId || "";
 
             document.getElementById('userDisplayName').textContent = activeProfileName;
@@ -1292,6 +1387,8 @@
                         if (Array.isArray(remote.records)) {
                             appState.records = remote.records;
                             appState.services = remote.services || appState.services;
+                            appState.docStatuses = remote.docStatuses || appState.docStatuses;
+                            populateServiceSelects();
                             populatePayrollPeriods();
                             renderAll();
                         }
@@ -1329,6 +1426,7 @@
                 displayName: activeProfileName,
                 records: appState.records,
                 services: appState.services,
+                docStatuses: appState.docStatuses,
                 googleClientId: appState.googleClientId || ""
             };
             setLocalUsersStore(store);
@@ -1347,6 +1445,7 @@
                     displayName: activeProfileName,
                     records: appState.records,
                     services: appState.services,
+                    docStatuses: appState.docStatuses,
                     googleClientId: appState.googleClientId || "",
                     updatedAt: new Date().toISOString()
                 }, { merge: true });
@@ -1415,7 +1514,8 @@
                                 d.displayName || savedSession.displayName,
                                 d.records || [],
                                 d.services || [...DEFAULT_SERVICES],
-                                d.googleClientId || ""
+                                d.googleClientId || "",
+                                d.docStatuses || [...DEFAULT_DOC_STATUSES]
                             );
                             return;
                         }
@@ -1423,7 +1523,7 @@
                         const store = getLocalUsersStore();
                         if (store[savedSession.username]) {
                             const d = store[savedSession.username];
-                            await enterWorkspace(savedSession.username, d.displayName, d.records || [], d.services || [...DEFAULT_SERVICES], "");
+                            await enterWorkspace(savedSession.username, d.displayName, d.records || [], d.services || [...DEFAULT_SERVICES], "", d.docStatuses || [...DEFAULT_DOC_STATUSES]);
                             return;
                         }
                     }
@@ -1446,25 +1546,258 @@
             }
         };
 
-        // Close filter popover when clicking outside
-        document.addEventListener('click', (e) => {
-            const wrapper = document.getElementById('compactFilterWrapper');
-            const pop = document.getElementById('filterPopover');
-            if (wrapper && pop && !wrapper.contains(e.target)) {
-                pop.classList.add('hidden');
-            }
-        });
-
         window.resetAllFilters = function() {
             document.getElementById('filterPayrollPeriod').value = 'ALL';
-            const popSelect = document.getElementById('filterPayrollPeriodPopover');
-            if (popSelect) popSelect.value = 'ALL';
+            const popSel = document.getElementById('filterPayrollPeriodPopover');
+            if (popSel) popSel.value = 'ALL';
             document.getElementById('filterKeyword').value = '';
             document.getElementById('filterService').value = 'ALL';
             document.getElementById('filterDocStatus').value = 'ALL';
             document.getElementById('filterInvoiceStatus').value = 'ALL';
             document.getElementById('filterPaymentStatus').value = 'ALL';
             renderAll();
+        };
+
+        // Close filter popover & multi-select dropdowns when clicking outside
+        document.addEventListener('click', (e) => {
+            const wrapper = document.getElementById('compactFilterWrapper');
+            const pop = document.getElementById('filterPopover');
+            if (wrapper && pop && !wrapper.contains(e.target)) {
+                pop.classList.add('hidden');
+            }
+            const modalSvcWrap = document.getElementById('modalMultiServiceWrapper');
+            const modalSvcDrop = document.getElementById('modalMultiServiceDropdown');
+            if (modalSvcWrap && modalSvcDrop && !modalSvcWrap.contains(e.target)) {
+                modalSvcDrop.classList.add('hidden');
+            }
+            if (openInlineServiceRecordId && !e.target.closest('.inline-multi-service-wrap')) {
+                openInlineServiceRecordId = null;
+                renderAll();
+            }
+        });
+        function getAllAvailableServices() {
+            const fromRecords = [];
+            appState.records.forEach(r => {
+                parseRecordServices(r).forEach(s => fromRecords.push(s));
+            });
+            return Array.from(new Set([...appState.services, ...fromRecords]));
+        }
+
+        function getAllAvailableDocStatuses() {
+            const fromRecords = appState.records.map(r => r.docStatus).filter(Boolean);
+            return Array.from(new Set([...appState.docStatuses, ...fromRecords]));
+        }
+
+        function renderCustomOptionExistingList() {
+            const type = document.getElementById('customOptionType').value;
+            const listContainer = document.getElementById('customOptionExistingList');
+            if (!listContainer) return;
+
+            const items = type === 'service' ? getAllAvailableServices() : getAllAvailableDocStatuses();
+            if (items.length === 0) {
+                listContainer.innerHTML = `<div class="text-xs text-slate-400 italic py-2 text-center">Chưa có mục nào trong danh sách.</div>`;
+                return;
+            }
+
+            listContainer.innerHTML = items.map(item => {
+                const escaped = item.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                return `
+                    <div class="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200/80 text-xs">
+                        <span class="font-medium text-slate-800 truncate">${item}</span>
+                        <button type="button" onclick="deleteCustomOption('${type}', '${escaped}')" title="Xóa mục này"
+                            class="p-1 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition shrink-0 cursor-pointer">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+
+            if (window.lucide) window.lucide.createIcons();
+        }
+
+        window.deleteCustomOption = async function(type, itemValue) {
+            const list = type === 'service' ? getAllAvailableServices() : getAllAvailableDocStatuses();
+            if (list.length <= 1) {
+                showToast('Phải giữ lại ít nhất 1 mục trong danh sách!', 'warning');
+                return;
+            }
+
+            const labelType = type === 'service' ? 'loại dịch vụ' : 'trạng thái hồ sơ';
+            const confirmed = await showConfirmDialog(
+                `Xóa ${labelType}`,
+                `Bạn có chắc muốn xóa "${itemValue}" khỏi danh mục? Dữ liệu này cũng sẽ được gỡ khỏi các dòng đang chọn nó.`
+            );
+            if (!confirmed) return;
+
+            if (type === 'service') {
+                appState.services = appState.services.filter(s => s !== itemValue);
+                modalSelectedServices = modalSelectedServices.filter(s => s !== itemValue);
+                appState.records.forEach(rec => {
+                    const updated = parseRecordServices(rec).filter(s => s !== itemValue);
+                    rec.services = updated;
+                    rec.service = updated.join(', ');
+                });
+                if (appState.services.length === 0) {
+                    appState.services = [DEFAULT_SERVICES[0]];
+                }
+            } else {
+                appState.docStatuses = appState.docStatuses.filter(st => st !== itemValue);
+                if (appState.docStatuses.length === 0) {
+                    appState.docStatuses = [DEFAULT_DOC_STATUSES[0]];
+                }
+                const fallbackStatus = appState.docStatuses[0];
+                appState.records.forEach(rec => {
+                    if (rec.docStatus === itemValue) {
+                        rec.docStatus = fallbackStatus;
+                    }
+                });
+            }
+
+            populateServiceSelects();
+            renderCustomOptionExistingList();
+            renderAll();
+            scheduleAutoSave();
+            showToast(`Đã xóa "${itemValue}" khỏi ${labelType}.`, 'info');
+        };
+
+        function populateServiceSelects() {
+            const filterService = document.getElementById('filterService');
+            const fDocStatus = document.getElementById('fDocStatus');
+            const filterDocStatus = document.getElementById('filterDocStatus');
+
+            const allServices = getAllAvailableServices();
+            const allDocStatuses = getAllAvailableDocStatuses();
+
+            renderModalMultiServiceOptions();
+
+            if (filterService) {
+                const prev = filterService.value;
+                filterService.innerHTML = `<option value="ALL">Tất cả dịch vụ</option>` +
+                    allServices.map(s => `<option value="${s}">${s}</option>`).join('');
+                if (allServices.includes(prev)) filterService.value = prev;
+            }
+
+            if (fDocStatus) {
+                const prevDoc = fDocStatus.value;
+                fDocStatus.innerHTML = allDocStatuses.map(st => `<option value="${st}">${st}</option>`).join('');
+                if (allDocStatuses.includes(prevDoc)) fDocStatus.value = prevDoc;
+            }
+
+            if (filterDocStatus) {
+                const prevFilterDoc = filterDocStatus.value;
+                filterDocStatus.innerHTML = `<option value="ALL">Tất cả hồ sơ</option>` +
+                    allDocStatuses.map(st => `<option value="${st}">${st}</option>`).join('');
+                if (allDocStatuses.includes(prevFilterDoc)) filterDocStatus.value = prevFilterDoc;
+            }
+        }
+
+        window.promptAddCustomOption = function(type) {
+            const modal = document.getElementById('customOptionModal');
+            const titleEl = document.getElementById('customOptionModalTitle');
+            const labelEl = document.getElementById('customOptionInputLabel');
+            const inputEl = document.getElementById('customOptionInputValue');
+            document.getElementById('customOptionType').value = type;
+            inputEl.value = '';
+
+            if (type === 'service') {
+                titleEl.textContent = 'Thêm / Xóa Loại Dịch Vụ';
+                labelEl.textContent = 'Thêm loại dịch vụ mới (VD: VNPT-Cloud, VNPT-EDU...)';
+                inputEl.placeholder = 'Nhập tên dịch vụ mới...';
+            } else {
+                titleEl.textContent = 'Thêm / Xóa Trạng Thái Hồ Sơ';
+                labelEl.textContent = 'Thêm trạng thái hồ sơ mới (VD: Đang trình ký, Hoàn trả...)';
+                inputEl.placeholder = 'Nhập trạng thái hồ sơ mới...';
+            }
+            renderCustomOptionExistingList();
+            modal.classList.remove('hidden');
+            setTimeout(() => inputEl.focus(), 50);
+            if (window.lucide) window.lucide.createIcons();
+        };
+
+        document.getElementById('customOptionForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const type = document.getElementById('customOptionType').value;
+            const rawVal = document.getElementById('customOptionInputValue').value.trim();
+            if (!rawVal) return;
+
+            if (type === 'service') {
+                if (!appState.services.includes(rawVal)) {
+                    appState.services.push(rawVal);
+                }
+                if (!modalSelectedServices.includes(rawVal)) {
+                    modalSelectedServices.push(rawVal);
+                }
+                populateServiceSelects();
+                renderCustomOptionExistingList();
+                scheduleAutoSave();
+                showToast(`Đã thêm dịch vụ "${rawVal}" vào danh mục.`, 'success');
+            } else {
+                if (!appState.docStatuses.includes(rawVal)) {
+                    appState.docStatuses.push(rawVal);
+                }
+                populateServiceSelects();
+                renderCustomOptionExistingList();
+                const fDoc = document.getElementById('fDocStatus');
+                if (fDoc) fDoc.value = rawVal;
+                scheduleAutoSave();
+                showToast(`Đã thêm trạng thái hồ sơ "${rawVal}".`, 'success');
+            }
+            document.getElementById('customOptionInputValue').value = '';
+            renderAll();
+        });
+
+        window.toggleModalMultiServiceDropdown = function() {
+            const dd = document.getElementById('modalMultiServiceDropdown');
+            if (dd) dd.classList.toggle('hidden');
+        };
+
+        function renderModalMultiServiceOptions() {
+            const dd = document.getElementById('modalMultiServiceDropdown');
+            const label = document.getElementById('modalMultiServiceLabel');
+            if (!dd || !label) return;
+
+            const allServices = getAllAvailableServices();
+            dd.innerHTML = allServices.map(svc => {
+                const checked = modalSelectedServices.includes(svc);
+                const escapedAttr = svc.replace(/"/g, '&quot;');
+                const escapedJs = svc.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                return `
+                    <div class="flex items-center justify-between gap-1 px-2.5 py-1 rounded-lg hover:bg-slate-100 text-xs text-slate-800">
+                        <label class="flex items-center gap-2 cursor-pointer select-none flex-1 py-0.5">
+                            <input type="checkbox" value="${escapedAttr}" ${checked ? 'checked' : ''}
+                                onchange="toggleModalServiceSelection(this.value, this.checked)"
+                                class="w-3.5 h-3.5 rounded text-blue-600 focus:ring-blue-500">
+                            <span class="font-medium">${svc}</span>
+                        </label>
+                        <button type="button" onclick="event.stopPropagation(); deleteCustomOption('service', '${escapedJs}')" title="Xóa dịch vụ này"
+                            class="p-1 rounded text-slate-400 hover:text-red-600 hover:bg-red-50 transition shrink-0 cursor-pointer">
+                            <i data-lucide="trash-2" class="w-3 h-3"></i>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+
+            if (modalSelectedServices.length === 0) {
+                label.textContent = 'Chọn 1 hoặc nhiều dịch vụ...';
+                label.classList.add('text-slate-400');
+                label.classList.remove('text-slate-800', 'font-bold');
+            } else {
+                label.textContent = modalSelectedServices.join(', ');
+                label.classList.remove('text-slate-400');
+                label.classList.add('text-slate-800', 'font-bold');
+            }
+            if (window.lucide) window.lucide.createIcons();
+        }
+
+        window.toggleModalServiceSelection = function(serviceName, isChecked) {
+            if (isChecked) {
+                if (!modalSelectedServices.includes(serviceName)) {
+                    modalSelectedServices.push(serviceName);
+                }
+            } else {
+                modalSelectedServices = modalSelectedServices.filter(s => s !== serviceName);
+            }
+            renderModalMultiServiceOptions();
         };
 
         window.syncPayrollSelects = function(source) {
@@ -1477,25 +1810,6 @@
                 toolbarSel.value = popoverSel.value;
             }
         };
-
-        function populateServiceSelects() {
-            const fService = document.getElementById('fService');
-            const filterService = document.getElementById('filterService');
-            const allServices = Array.from(new Set([
-                ...appState.services,
-                ...appState.records.map(r => r.service).filter(Boolean)
-            ]));
-
-            if (fService) {
-                fService.innerHTML = allServices.map(s => `<option value="${s}">${s}</option>`).join('');
-            }
-            if (filterService) {
-                const prev = filterService.value;
-                filterService.innerHTML = `<option value="ALL">Tất cả dịch vụ</option>` +
-                    allServices.map(s => `<option value="${s}">${s}</option>`).join('');
-                if (allServices.includes(prev)) filterService.value = prev;
-            }
-        }
 
         function populatePayrollPeriods() {
             const select = document.getElementById('filterPayrollPeriod');
@@ -1594,11 +1908,12 @@
                 const paymentPeriod = getMonthYearFromDate(rec.paymentDate);
 
                 // Standard search filters
+                const recServices = parseRecordServices(rec);
                 if (keyword) {
-                    const hay = `${rec.customerName} ${rec.taxId} ${rec.invoiceNo} ${rec.packageName} ${rec.service}`.toLowerCase();
+                    const hay = `${rec.customerName} ${rec.taxId} ${rec.invoiceNo} ${rec.packageName} ${recServices.join(' ')}`.toLowerCase();
                     if (!hay.includes(keyword)) return;
                 }
-                if (serviceFilter !== 'ALL' && rec.service !== serviceFilter) return;
+                if (serviceFilter !== 'ALL' && !recServices.includes(serviceFilter)) return;
                 if (docStatusFilter !== 'ALL' && rec.docStatus !== docStatusFilter) return;
                 if (invoiceStatusFilter === 'UNBILLED' && isBilled) return;
                 if (invoiceStatusFilter === 'BILLED' && !isBilled) return;
@@ -1723,13 +2038,48 @@
                             <td class="px-3 py-2.5 whitespace-nowrap border-r border-slate-300/60 font-medium">${formatDateVN(rec.contractDate)}</td>
                             <td class="px-2.5 py-2 whitespace-nowrap border-r border-slate-300/60">
                                 <select onchange="inlineUpdateField('${rec.id}', 'docStatus', this.value)" class="cell-input">
-                                    <option value="Đủ hồ sơ" ${rec.docStatus === 'Đủ hồ sơ' ? 'selected' : ''}>Đủ hồ sơ</option>
-                                    <option value="Thiếu hồ sơ" ${rec.docStatus === 'Thiếu hồ sơ' ? 'selected' : ''}>Thiếu hồ sơ</option>
-                                    <option value="Chờ ký số" ${rec.docStatus === 'Chờ ký số' ? 'selected' : ''}>Chờ ký số</option>
-                                    <option value="Đã bàn giao" ${rec.docStatus === 'Đã bàn giao' ? 'selected' : ''}>Đã bàn giao</option>
+                                    ${getAllAvailableDocStatuses().map(st => `<option value="${st}" ${rec.docStatus === st ? 'selected' : ''}>${st}</option>`).join('')}
                                 </select>
                             </td>
-                            <td class="px-3 py-2.5 whitespace-nowrap border-r border-slate-300/60 font-semibold">${rec.service || ''}</td>
+                            <td class="px-2.5 py-2 border-r border-slate-300/60 relative inline-multi-service-wrap">
+                                <div class="flex items-center justify-between gap-1.5">
+                                    <div class="flex flex-wrap gap-1 max-w-[200px]">
+                                        ${parseRecordServices(rec).map(s => `<span class="inline-block px-1.5 py-0.5 rounded-md bg-white/85 border border-slate-300/80 text-[11px] font-semibold leading-tight">${s}</span>`).join('') || '<span class="text-[11px] italic opacity-60">Chưa chọn DV</span>'}
+                                    </div>
+                                    <button type="button" onclick="toggleInlineServicePicker('${rec.id}')" title="Chọn nhiều dịch vụ"
+                                        class="p-1 rounded-md bg-white/80 hover:bg-blue-600 hover:text-white border border-slate-300/80 text-slate-700 shrink-0 transition cursor-pointer">
+                                        <i data-lucide="plus" class="w-3 h-3"></i>
+                                    </button>
+                                </div>
+                                ${openInlineServiceRecordId === rec.id ? `
+                                    <div class="absolute left-2 mt-1 w-60 bg-white rounded-xl shadow-2xl border border-slate-200 p-2 z-50 text-slate-800 space-y-1">
+                                        <div class="flex items-center justify-between pb-1 mb-1 border-b border-slate-100">
+                                            <span class="text-[10px] font-extrabold uppercase text-slate-500">Chọn nhiều dịch vụ</span>
+                                            <button type="button" onclick="promptAddCustomOption('service')" class="text-[10px] font-bold text-blue-600 hover:underline">+ Thêm DV mới</button>
+                                        </div>
+                                        <div class="max-h-44 overflow-y-auto space-y-0.5">
+                                            ${getAllAvailableServices().map(svc => {
+                                                const isChecked = parseRecordServices(rec).includes(svc);
+                                                const escapedJs = svc.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                                                return `
+                                                    <div class="flex items-center justify-between gap-1 px-2 py-0.5 rounded-lg hover:bg-slate-100 text-xs">
+                                                        <label class="flex items-center gap-2 cursor-pointer flex-1 py-0.5">
+                                                            <input type="checkbox" ${isChecked ? 'checked' : ''}
+                                                                onchange="toggleRecordServiceInline('${rec.id}', '${escapedJs}', this.checked)"
+                                                                class="w-3.5 h-3.5 rounded text-blue-600">
+                                                            <span class="font-medium">${svc}</span>
+                                                        </label>
+                                                        <button type="button" onclick="event.stopPropagation(); deleteCustomOption('service', '${escapedJs}')" title="Xóa dịch vụ thừa"
+                                                            class="p-1 rounded text-slate-400 hover:text-red-600 hover:bg-red-50 transition shrink-0 cursor-pointer">
+                                                            <i data-lucide="trash-2" class="w-3 h-3"></i>
+                                                        </button>
+                                                    </div>
+                                                `;
+                                            }).join('')}
+                                        </div>
+                                    </div>
+                                ` : ''}
+                            </td>
                             <td class="px-3 py-2.5 whitespace-nowrap border-r border-slate-300/60 font-mono">${rec.taxId || ''}</td>
                             <td class="px-3 py-2.5 border-r border-slate-300/60 font-bold">
                                 <div>${rec.customerName || ''}</div>
@@ -1924,13 +2274,31 @@
             scheduleAutoSave();
         };
 
-        // =========================================================================
-        // 6. ADD / EDIT / DELETE MODAL HANDLERS
-        // =========================================================================
+        window.toggleInlineServicePicker = function(id) {
+            openInlineServiceRecordId = (openInlineServiceRecordId === id) ? null : id;
+            renderAll();
+        };
+
+        window.toggleRecordServiceInline = function(id, serviceName, isChecked) {
+            const rec = appState.records.find(r => r.id === id);
+            if (!rec) return;
+            let current = parseRecordServices(rec);
+            if (isChecked) {
+                if (!current.includes(serviceName)) current.push(serviceName);
+            } else {
+                current = current.filter(s => s !== serviceName);
+            }
+            rec.services = current;
+            rec.service = current.join(', ');
+            renderAll();
+            scheduleAutoSave();
+        };
+
         window.onModalInvoiceDateChange = function() {
             const invDate = document.getElementById('fInvoiceDate').value;
             const invNoInput = document.getElementById('fInvoiceNo');
             const hint = document.getElementById('fInvoiceHint');
+            if (!invNoInput || !hint) return;
             if (invDate) {
                 invNoInput.disabled = false;
                 invNoInput.classList.remove('bg-slate-100');
@@ -1968,6 +2336,9 @@
             document.getElementById('editRecordId').value = '';
             document.getElementById('recordForm').reset();
 
+            modalSelectedServices = [appState.services[0] || DEFAULT_SERVICES[0]];
+            populateServiceSelects();
+
             const today = new Date().toISOString().slice(0, 10);
             document.getElementById('fContractDate').value = today;
             document.getElementById('fUnitSalaryPct').value = 10;
@@ -1975,6 +2346,7 @@
             onModalInvoiceDateChange();
             onModalPaymentDateChange();
             openModal('recordModal');
+            if (window.lucide) window.lucide.createIcons();
         };
 
         window.openEditRecordModal = function(id) {
@@ -1984,8 +2356,9 @@
             document.getElementById('recordModalTitle').textContent = 'Chỉnh Sửa Thông Tin Hợp Đồng';
             document.getElementById('editRecordId').value = rec.id;
             document.getElementById('fContractDate').value = rec.contractDate || '';
-            document.getElementById('fService').value = rec.service || appState.services[0];
-            document.getElementById('fDocStatus').value = rec.docStatus || 'Đủ hồ sơ';
+            modalSelectedServices = parseRecordServices(rec);
+            populateServiceSelects();
+            document.getElementById('fDocStatus').value = rec.docStatus || appState.docStatuses[0] || 'Đủ hồ sơ';
             document.getElementById('fTaxId').value = rec.taxId || '';
             document.getElementById('fCustomerName').value = rec.customerName || '';
             document.getElementById('fPackage').value = rec.packageName || '';
@@ -2000,10 +2373,15 @@
             onModalInvoiceDateChange();
             onModalPaymentDateChange();
             openModal('recordModal');
+            if (window.lucide) window.lucide.createIcons();
         };
 
         document.getElementById('recordForm').addEventListener('submit', (e) => {
             e.preventDefault();
+            if (modalSelectedServices.length === 0) {
+                showToast('Vui lòng chọn ít nhất 1 loại dịch vụ!', 'warning');
+                return;
+            }
             const editId = document.getElementById('editRecordId').value;
             const invoiceDate = document.getElementById('fInvoiceDate').value;
             const paymentDate = document.getElementById('fPaymentDate').value;
@@ -2011,7 +2389,8 @@
             const recordPayload = {
                 id: editId || `rec_${Date.now()}`,
                 contractDate: document.getElementById('fContractDate').value,
-                service: document.getElementById('fService').value,
+                services: [...modalSelectedServices],
+                service: modalSelectedServices.join(', '),
                 docStatus: document.getElementById('fDocStatus').value,
                 taxId: document.getElementById('fTaxId').value.trim(),
                 customerName: document.getElementById('fCustomerName').value.trim(),
@@ -2074,7 +2453,7 @@
                     'STT': i + 1,
                     'Ngày tạo HĐ': r.contractDate,
                     'Trạng thái hồ sơ': r.docStatus,
-                    'Loại dịch vụ': r.service,
+                    'Loại dịch vụ': parseRecordServices(r).join(', '),
                     'MST / CCCD': r.taxId,
                     'Tên khách hàng': r.customerName,
                     'Gói cước': r.packageName,
@@ -2119,11 +2498,14 @@
                     const imported = jsonRows.map((row, idx) => {
                         const invDate = String(row['Ngày xuất HĐ'] || '').trim();
                         const payDate = String(row['Ngày thanh toán'] || '').trim();
+                        const rawSvc = String(row['Loại dịch vụ'] || DEFAULT_SERVICES[0]).trim();
+                        const svcList = rawSvc.split(',').map(s => s.trim()).filter(Boolean);
                         return {
                             id: `imp_${Date.now()}_${idx}`,
                             contractDate: String(row['Ngày tạo HĐ'] || new Date().toISOString().slice(0, 10)).trim(),
                             docStatus: String(row['Trạng thái hồ sơ'] || 'Đủ hồ sơ').trim(),
-                            service: String(row['Loại dịch vụ'] || DEFAULT_SERVICES[0]).trim(),
+                            services: svcList,
+                            service: svcList.join(', '),
                             taxId: String(row['MST / CCCD'] || '').trim(),
                             customerName: String(row['Tên khách hàng'] || 'Khách hàng mới').trim(),
                             packageName: String(row['Gói cước'] || '').trim(),
