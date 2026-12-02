@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Quản Lý Công Việc & Tính Lương Kinh Doanh VNPT</title>
+    <title>Quản Lý Công Việc VNPT</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Inter -->
@@ -161,7 +161,7 @@
             <div class="flex items-center justify-center w-14 h-14 rounded-2xl bg-blue-600 text-white mx-auto mb-3 shadow-lg shadow-blue-600/30">
                 <i data-lucide="briefcase" class="w-7 h-7"></i>
             </div>
-            <h1 class="text-xl sm:text-2xl font-extrabold text-center text-slate-900 tracking-tight">Quản Lý Công Việc & Lương KD</h1>
+            <h1 class="text-xl sm:text-2xl font-extrabold text-center text-slate-900 tracking-tight">Quản Lý Công Việc VNPT</h1>
             <p class="text-xs sm:text-sm text-center text-slate-500 mt-1 mb-5">Hệ thống theo dõi hợp đồng, công nợ & tính lương/hoa hồng tự động theo từng người dùng</p>
 
             <!-- Two Clear Tabs: Đăng nhập vs Đăng ký tài khoản -->
@@ -202,15 +202,6 @@
                     <i data-lucide="log-in" class="w-4 h-4"></i>
                     <span>Đăng Nhập & Vào Làm Việc</span>
                 </button>
-
-                <!-- Recent Accounts List -->
-                <div id="recentAccountsSection" class="hidden pt-3 border-t border-slate-100">
-                    <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-2 flex items-center gap-1">
-                        <i data-lucide="history" class="w-3.5 h-3.5 text-slate-400"></i>
-                        <span>Tài khoản đã đăng nhập gần đây:</span>
-                    </div>
-                    <div id="recentAccountsList" class="flex flex-wrap gap-1.5"></div>
-                </div>
             </form>
 
             <!-- TAB 2: REGISTER FORM (NO EMAIL REQUIRED) -->
@@ -535,7 +526,7 @@
                 </div>
                 <div>
                     <div class="flex flex-wrap items-center gap-2">
-                        <h1 class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight">Quản Lý Công Việc & Lương KD</h1>
+                        <h1 class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight">Quản Lý Công Việc VNPT</h1>
                         <span id="autoSaveBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                             <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                             <span>Đã lưu tự động</span>
@@ -634,72 +625,72 @@
     <!-- ===================================================================== -->
     <!-- MAIN DASHBOARD & TABLE CONTENT                                        -->
     <!-- ===================================================================== -->
-    <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 py-4 space-y-4">
+    <main class="flex-1 flex flex-col max-w-[1600px] w-full mx-auto px-4 py-3 gap-3 min-h-[calc(100vh-64px)]">
 
         <!-- 1. KPI SUMMARY CARDS -->
-        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 shrink-0">
             <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs flex items-center justify-between">
-                <div>
-                    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Doanh thu trước thuế</div>
-                    <div id="kpiTotalRevenue" class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1">0 ₫</div>
-                    <div id="kpiCountLabel" class="text-[11px] text-slate-500 mt-0.5">0 hợp đồng hiển thị</div>
+                <div class="min-w-0">
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 truncate">Doanh thu trước thuế</div>
+                    <div id="kpiTotalRevenue" class="text-sm sm:text-base font-extrabold text-slate-900 leading-tight mt-0.5 truncate">0 ₫</div>
+                    <div id="kpiCountLabel" class="text-[10px] text-slate-500 truncate">0 hợp đồng hiển thị</div>
                 </div>
-                <div class="w-11 h-11 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-                    <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+                <div class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                    <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
                 </div>
             </div>
 
-            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs flex items-center justify-between">
-                <div>
-                    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Tổng lương đơn giá</div>
-                    <div id="kpiUnitSalary" class="text-lg sm:text-xl font-extrabold text-indigo-600 mt-1">0 ₫</div>
-                    <div class="text-[11px] text-slate-500 mt-0.5">Tính theo hợp đồng tạo trong kỳ</div>
+            <div class="bg-white px-3 py-2 rounded-xl border border-slate-200/80 shadow-2xs flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 truncate">Tổng lương đơn giá</div>
+                    <div id="kpiUnitSalary" class="text-sm sm:text-base font-extrabold text-indigo-600 leading-tight mt-0.5 truncate">0 ₫</div>
+                    <div class="text-[10px] text-slate-500 truncate">Theo HĐ tạo trong kỳ</div>
                 </div>
-                <div class="w-11 h-11 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-                    <i data-lucide="wallet" class="w-5 h-5"></i>
-                </div>
-            </div>
-
-            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs flex items-center justify-between">
-                <div>
-                    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Tổng hoa hồng thực nhận</div>
-                    <div id="kpiCommission" class="text-lg sm:text-xl font-extrabold text-emerald-600 mt-1">0 ₫</div>
-                    <div class="text-[11px] text-slate-500 mt-0.5">Tính theo hóa đơn thanh toán trong kỳ</div>
-                </div>
-                <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                    <i data-lucide="award" class="w-5 h-5"></i>
+                <div class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                    <i data-lucide="wallet" class="w-4 h-4"></i>
                 </div>
             </div>
 
-            <div class="bg-gradient-to-br from-slate-900 to-slate-800 p-4 rounded-2xl text-white shadow-md flex items-center justify-between">
-                <div>
-                    <div id="kpiTotalIncomeTitle" class="text-[11px] font-bold uppercase tracking-wider text-slate-300">Tổng lương được nhận</div>
-                    <div id="kpiTotalIncome" class="text-lg sm:text-xl font-extrabold text-amber-400 mt-1">0 ₫</div>
-                    <div id="kpiTotalIncomeBreakdown" class="text-[11px] text-emerald-300 font-semibold mt-0.5">= Lương ĐG (0 ₫) + Hoa hồng (0 ₫)</div>
-                    <div id="kpiUnpaidDebt" class="text-[10px] text-slate-400 mt-0.5">Công nợ chưa thu: 0 ₫</div>
+            <div class="bg-white px-3 py-2 rounded-xl border border-slate-200/80 shadow-2xs flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 truncate">Tổng hoa hồng thực nhận</div>
+                    <div id="kpiCommission" class="text-sm sm:text-base font-extrabold text-emerald-600 leading-tight mt-0.5 truncate">0 ₫</div>
+                    <div class="text-[10px] text-slate-500 truncate">Theo HĐ thanh toán trong kỳ</div>
                 </div>
-                <div class="w-11 h-11 rounded-2xl bg-white/10 text-amber-300 flex items-center justify-center shrink-0">
-                    <i data-lucide="coins" class="w-5 h-5"></i>
+                <div class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                    <i data-lucide="award" class="w-4 h-4"></i>
+                </div>
+            </div>
+
+            <div class="bg-gradient-to-br from-slate-900 to-slate-800 px-3 py-2 rounded-xl text-white shadow-sm flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                    <div id="kpiTotalIncomeTitle" class="text-[10px] font-bold uppercase tracking-wider text-slate-300 truncate">Tổng lương được nhận</div>
+                    <div id="kpiTotalIncome" class="text-sm sm:text-base font-extrabold text-amber-400 leading-tight mt-0.5 truncate">0 ₫</div>
+                    <div id="kpiTotalIncomeBreakdown" class="text-[10px] text-emerald-300 font-semibold truncate">= ĐG (0 ₫) + HH (0 ₫)</div>
+                    <div id="kpiUnpaidDebt" class="text-[10px] text-slate-400 truncate">Nợ chưa thu: 0 ₫</div>
+                </div>
+                <div class="w-8 h-8 rounded-xl bg-white/10 text-amber-300 flex items-center justify-center shrink-0">
+                    <i data-lucide="coins" class="w-4 h-4"></i>
                 </div>
             </div>
         </section>
 
         <!-- 2. COMPACT ACTION BAR & GROUPED FILTER BOX -->
-        <section class="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-wrap items-center justify-between gap-3">
+        <section class="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-2xs flex flex-wrap items-center justify-between gap-3 shrink-0">
             <div class="flex flex-wrap items-center gap-2.5">
                 <button type="button" onclick="openAddRecordModal()"
-                    class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm shadow-blue-600/20 transition cursor-pointer">
-                    <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm shadow-blue-600/20 transition cursor-pointer">
+                    <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
                     <span>Thêm Công Việc</span>
                 </button>
 
                 <!-- Quick Payroll Period Selector + Live Net Salary Pill -->
-                <div class="flex flex-wrap items-center gap-2 bg-amber-50/90 border border-amber-200/90 rounded-xl px-2.5 py-1.5">
+                <div class="flex flex-wrap items-center gap-1.5 bg-amber-50/90 border border-amber-200/90 rounded-xl px-2 py-1">
                     <div class="flex items-center gap-1.5">
-                        <i data-lucide="calendar-range" class="w-4 h-4 text-amber-600 shrink-0"></i>
+                        <i data-lucide="calendar-range" class="w-3.5 h-3.5 text-amber-600 shrink-0"></i>
                         <span class="text-xs font-bold text-amber-900 whitespace-nowrap">Kỳ lương:</span>
                         <select id="filterPayrollPeriod" onchange="syncPayrollSelects('toolbar'); renderAll()"
-                            class="bg-white border border-amber-300 rounded-lg px-2.5 py-1 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                            class="bg-white border border-amber-300 rounded-lg px-2 py-0.5 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500">
                             <option value="ALL">Tất cả các kỳ</option>
                         </select>
                     </div>
@@ -713,7 +704,7 @@
                 <!-- COMPACT GROUPED FILTER BOX (Gom tất cả bộ lọc vào 1 ô nhỏ gọn) -->
                 <div class="relative" id="compactFilterWrapper">
                     <button type="button" id="toggleFilterBoxBtn" onclick="toggleFilterPopover()"
-                        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold border border-slate-200 transition cursor-pointer">
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold border border-slate-200 transition cursor-pointer">
                         <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-blue-600"></i>
                         <span>Bộ Lọc Tìm Kiếm</span>
                         <span id="activeFilterCountBadge" class="hidden px-1.5 py-0.2 rounded-full bg-blue-600 text-white text-[10px]">0</span>
@@ -812,7 +803,7 @@
         </section>
 
         <!-- Active Payroll Period Rule Banner -->
-        <div id="payrollRuleBanner" class="hidden bg-indigo-50/90 border border-indigo-200 rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div id="payrollRuleBanner" class="hidden bg-indigo-50/90 border border-indigo-200 rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shrink-0">
             <div class="flex items-center gap-2.5 text-xs text-indigo-950">
                 <div class="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0">
                     <i data-lucide="calculator" class="w-4 h-4"></i>
@@ -829,9 +820,9 @@
             </div>
         </div>
 
-        <!-- 3. MAIN DATA TABLE -->
-        <section class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
-            <div class="table-scroll-container overflow-x-auto max-h-[68vh]">
+        <!-- 3. MAIN DATA TABLE (Giãn đầy toàn bộ chiều cao trống phía dưới) -->
+        <section class="flex-1 flex flex-col bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden min-h-[420px]">
+            <div class="table-scroll-container flex-1 overflow-auto">
                 <table class="w-full text-left border-collapse text-xs">
                     <thead class="sticky-thead">
                         <tr>
@@ -1272,6 +1263,270 @@
             googleClientId: ""
         };
 
+        const KPI_PREFS_STORAGE_KEY = 'vnpt_worklog_kpi_prefs_v1';
+        const DEFAULT_VISIBLE_KPIS = ['revenuePreTax', 'unitSalary', 'commissionReceived', 'netIncome'];
+        const KPI_DEFINITIONS = [
+            { id: 'revenuePreTax', label: 'Doanh thu trước thuế', desc: 'Tổng phí DV chưa VAT & số HĐ' },
+            { id: 'unitSalary', label: 'Tổng lương đơn giá', desc: 'Tính theo hợp đồng tạo trong kỳ' },
+            { id: 'commissionReceived', label: 'Hoa hồng thực nhận', desc: 'Tính theo hóa đơn thanh toán trong kỳ' },
+            { id: 'netIncome', label: 'Tổng lương được nhận', desc: 'Lương ĐG + Hoa hồng thực nhận' },
+            { id: 'revenueAfterTax', label: 'Doanh thu sau thuế (8%)', desc: 'Tổng doanh thu DV + TB gồm VAT' },
+            { id: 'unpaidDebt', label: 'Công nợ chưa thu', desc: 'Tổng giá trị hợp đồng chưa thanh toán' },
+            { id: 'equipmentStats', label: 'Doanh thu & SL thiết bị', desc: 'Tổng tiền thiết bị & số lượng máy' },
+            { id: 'expectedCommission', label: 'Hoa hồng chờ thu', desc: 'Dự kiến nhận khi khách thanh toán' },
+            { id: 'collectionRate', label: 'Tỷ lệ thanh toán & xuất HĐ', desc: 'Tiến độ xuất hóa đơn và thu tiền' }
+        ];
+
+        let kpiPreferences = loadKpiPreferences();
+
+        function loadKpiPreferences() {
+            try {
+                const raw = JSON.parse(localStorage.getItem(KPI_PREFS_STORAGE_KEY) || 'null');
+                if (raw && Array.isArray(raw.visible) && raw.visible.length > 0) {
+                    return {
+                        visible: raw.visible.filter(id => KPI_DEFINITIONS.some(k => k.id === id)),
+                        collapsed: Boolean(raw.collapsed)
+                    };
+                }
+            } catch {}
+            return { visible: [...DEFAULT_VISIBLE_KPIS], collapsed: false };
+        }
+
+        function saveKpiPreferences() {
+            localStorage.setItem(KPI_PREFS_STORAGE_KEY, JSON.stringify(kpiPreferences));
+        }
+
+        window.toggleKpiCustomizeMenu = function(forceState) {
+            const pop = document.getElementById('kpiCustomizePopover');
+            if (!pop) return;
+            const willOpen = typeof forceState === 'boolean' ? forceState : pop.classList.contains('hidden');
+            pop.classList.toggle('hidden', !willOpen);
+            if (willOpen) {
+                renderKpiCustomizeChecklist();
+            }
+            if (window.lucide) window.lucide.createIcons();
+        };
+
+        function renderKpiCustomizeChecklist() {
+            const container = document.getElementById('kpiCustomizeChecklist');
+            if (!container) return;
+            container.innerHTML = KPI_DEFINITIONS.map(item => {
+                const checked = kpiPreferences.visible.includes(item.id);
+                return `
+                    <label class="flex items-start gap-2.5 p-2 rounded-xl hover:bg-slate-50 border border-transparent hover:border-slate-200/70 cursor-pointer select-none transition">
+                        <input type="checkbox" ${checked ? 'checked' : ''}
+                            onchange="toggleKpiVisibility('${item.id}', this.checked)"
+                            class="mt-0.5 w-3.5 h-3.5 rounded text-blue-600 focus:ring-blue-500">
+                        <div class="leading-tight">
+                            <div class="text-xs font-bold text-slate-800">${item.label}</div>
+                            <div class="text-[10px] text-slate-500 mt-0.5">${item.desc}</div>
+                        </div>
+                    </label>
+                `;
+            }).join('');
+        }
+
+        window.toggleKpiVisibility = function(kpiId, isChecked) {
+            if (isChecked) {
+                if (!kpiPreferences.visible.includes(kpiId)) {
+                    kpiPreferences.visible.push(kpiId);
+                }
+            } else {
+                if (kpiPreferences.visible.length <= 1) {
+                    showToast('Cần giữ lại ít nhất 1 thẻ chỉ số tổng quan!', 'warning');
+                    renderKpiCustomizeChecklist();
+                    return;
+                }
+                kpiPreferences.visible = kpiPreferences.visible.filter(id => id !== kpiId);
+            }
+            saveKpiPreferences();
+            renderAll();
+        };
+
+        window.resetKpiPreferences = function() {
+            kpiPreferences.visible = [...DEFAULT_VISIBLE_KPIS];
+            saveKpiPreferences();
+            renderKpiCustomizeChecklist();
+            renderAll();
+            showToast('Đã khôi phục 4 thẻ chỉ số mặc định.', 'info');
+        };
+
+        window.toggleKpiBarCollapse = function() {
+            kpiPreferences.collapsed = !kpiPreferences.collapsed;
+            saveKpiPreferences();
+            applyKpiCollapseState();
+        };
+
+        function applyKpiCollapseState() {
+            const grid = document.getElementById('kpiCardsContainer');
+            const inlinePreview = document.getElementById('kpiCollapsedInlinePreview');
+            const label = document.getElementById('kpiCollapseLabel');
+            const icon = document.getElementById('kpiCollapseIcon');
+            if (!grid) return;
+
+            if (kpiPreferences.collapsed) {
+                grid.classList.add('hidden');
+                if (inlinePreview) inlinePreview.classList.remove('hidden');
+                if (label) label.textContent = 'Mở rộng';
+                if (icon) icon.setAttribute('data-lucide', 'chevron-down');
+            } else {
+                grid.classList.remove('hidden');
+                if (inlinePreview) inlinePreview.classList.add('hidden');
+                if (label) label.textContent = 'Thu gọn';
+                if (icon) icon.setAttribute('data-lucide', 'chevron-up');
+            }
+            if (window.lucide) window.lucide.createIcons();
+        }
+
+        function renderKpiCards(metrics) {
+            const container = document.getElementById('kpiCardsContainer');
+            const badge = document.getElementById('kpiVisibleCountBadge');
+            const periodPill = document.getElementById('kpiOverviewPeriodPill');
+            const inlinePreview = document.getElementById('kpiCollapsedInlinePreview');
+            if (!container) return;
+
+            const activeIds = kpiPreferences.visible.length > 0 ? kpiPreferences.visible : DEFAULT_VISIBLE_KPIS;
+            if (badge) badge.textContent = activeIds.length;
+            if (periodPill) {
+                periodPill.textContent = metrics.selectedPeriod !== 'ALL' ? `Kỳ lương ${metrics.selectedPeriod}` : 'Tất cả các kỳ';
+            }
+            if (inlinePreview) {
+                inlinePreview.innerHTML = `Doanh thu: <span class="text-blue-700">${formatCurrency(metrics.totalRevenue)}</span> • Lương nhận: <span class="text-emerald-700">${formatCurrency(metrics.totalIncome)}</span> • Công nợ: <span class="text-amber-700">${formatCurrency(metrics.unpaidDebt)}</span>`;
+            }
+
+            const count = activeIds.length;
+            if (count === 1) {
+                container.className = 'p-3 grid grid-cols-1 gap-2.5';
+            } else if (count === 2) {
+                container.className = 'p-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5';
+            } else if (count === 3) {
+                container.className = 'p-3 grid grid-cols-1 sm:grid-cols-3 gap-2.5';
+            } else if (count === 5 || count === 6) {
+                container.className = 'p-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5';
+            } else {
+                container.className = 'p-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5';
+            }
+
+            const periodTag = metrics.selectedPeriod !== 'ALL' ? ` (${metrics.selectedPeriod})` : '';
+            const cardBuilders = {
+                revenuePreTax: () => `
+                    <div class="group bg-slate-50/70 hover:bg-white px-3.5 py-2.5 rounded-xl border border-slate-200/80 hover:border-blue-300 transition flex items-center justify-between gap-2.5">
+                        <div class="min-w-0">
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Doanh thu trước thuế</div>
+                            <div class="text-base sm:text-lg font-extrabold text-slate-900 mt-0.5 truncate">${formatCurrency(metrics.totalRevenue)}</div>
+                            <div class="text-[11px] text-slate-500 truncate">${metrics.contractCount} hợp đồng hiển thị</div>
+                        </div>
+                        <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center shrink-0">
+                            <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                `,
+                unitSalary: () => `
+                    <div class="group bg-slate-50/70 hover:bg-white px-3.5 py-2.5 rounded-xl border border-slate-200/80 hover:border-indigo-300 transition flex items-center justify-between gap-2.5">
+                        <div class="min-w-0">
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Tổng lương đơn giá</div>
+                            <div class="text-base sm:text-lg font-extrabold text-indigo-600 mt-0.5 truncate">${formatCurrency(metrics.totalUnitSalary)}</div>
+                            <div class="text-[11px] text-slate-500 truncate">Theo hợp đồng tạo trong kỳ</div>
+                        </div>
+                        <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-100 flex items-center justify-center shrink-0">
+                            <i data-lucide="wallet" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                `,
+                commissionReceived: () => `
+                    <div class="group bg-slate-50/70 hover:bg-white px-3.5 py-2.5 rounded-xl border border-slate-200/80 hover:border-emerald-300 transition flex items-center justify-between gap-2.5">
+                        <div class="min-w-0">
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Hoa hồng thực nhận</div>
+                            <div class="text-base sm:text-lg font-extrabold text-emerald-600 mt-0.5 truncate">${formatCurrency(metrics.totalCommission)}</div>
+                            <div class="text-[11px] text-slate-500 truncate">Hóa đơn thanh toán trong kỳ</div>
+                        </div>
+                        <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center shrink-0">
+                            <i data-lucide="award" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                `,
+                netIncome: () => `
+                    <div class="bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 px-3.5 py-2.5 rounded-xl text-white shadow-sm flex items-center justify-between gap-2.5">
+                        <div class="min-w-0">
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-300 truncate">Tổng lương nhận${periodTag}</div>
+                            <div class="text-base sm:text-lg font-extrabold text-amber-400 mt-0.5 truncate">${formatCurrency(metrics.totalIncome)}</div>
+                            <div class="text-[10px] text-emerald-300 font-semibold truncate">ĐG ${formatCurrency(metrics.totalUnitSalary)} + HH ${formatCurrency(metrics.totalCommission)}</div>
+                        </div>
+                        <div class="w-9 h-9 rounded-xl bg-white/10 text-amber-300 flex items-center justify-center shrink-0">
+                            <i data-lucide="coins" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                `,
+                revenueAfterTax: () => `
+                    <div class="group bg-slate-50/70 hover:bg-white px-3.5 py-2.5 rounded-xl border border-slate-200/80 hover:border-sky-300 transition flex items-center justify-between gap-2.5">
+                        <div class="min-w-0">
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Doanh thu sau thuế (8%)</div>
+                            <div class="text-base sm:text-lg font-extrabold text-sky-700 mt-0.5 truncate">${formatCurrency(metrics.totalRevenueAfterTax)}</div>
+                            <div class="text-[11px] text-slate-500 truncate">Gồm dịch vụ + thiết bị VAT</div>
+                        </div>
+                        <div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 border border-sky-100 flex items-center justify-center shrink-0">
+                            <i data-lucide="receipt" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                `,
+                unpaidDebt: () => `
+                    <div onclick="openDebtStatusModal()" title="Nhấn để xem chi tiết báo cáo công nợ"
+                        class="group cursor-pointer bg-amber-50/50 hover:bg-amber-50 px-3.5 py-2.5 rounded-xl border border-amber-200/80 transition flex items-center justify-between gap-2.5">
+                        <div class="min-w-0">
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-amber-700">Công nợ chưa thu</div>
+                            <div class="text-base sm:text-lg font-extrabold text-red-600 mt-0.5 truncate">${formatCurrency(metrics.unpaidDebt)}</div>
+                            <div class="text-[11px] text-amber-800/80 truncate">${metrics.unpaidCount} HĐ chưa thanh toán</div>
+                        </div>
+                        <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                            <i data-lucide="clock-alert" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                `,
+                equipmentStats: () => `
+                    <div class="group bg-slate-50/70 hover:bg-white px-3.5 py-2.5 rounded-xl border border-slate-200/80 hover:border-purple-300 transition flex items-center justify-between gap-2.5">
+                        <div class="min-w-0">
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Doanh thu & SL thiết bị</div>
+                            <div class="text-base sm:text-lg font-extrabold text-purple-700 mt-0.5 truncate">${formatCurrency(metrics.totalEquipmentFee)}</div>
+                            <div class="text-[11px] text-slate-500 truncate">Tổng số lượng: <strong>${metrics.totalEquipmentQty}</strong> thiết bị</div>
+                        </div>
+                        <div class="w-9 h-9 rounded-xl bg-purple-50 text-purple-600 border border-purple-100 flex items-center justify-center shrink-0">
+                            <i data-lucide="cpu" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                `,
+                expectedCommission: () => `
+                    <div class="group bg-slate-50/70 hover:bg-white px-3.5 py-2.5 rounded-xl border border-slate-200/80 hover:border-teal-300 transition flex items-center justify-between gap-2.5">
+                        <div class="min-w-0">
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Hoa hồng chờ thu</div>
+                            <div class="text-base sm:text-lg font-extrabold text-teal-700 mt-0.5 truncate">${formatCurrency(metrics.pendingCommission)}</div>
+                            <div class="text-[11px] text-slate-500 truncate">Nhận khi khách thanh toán</div>
+                        </div>
+                        <div class="w-9 h-9 rounded-xl bg-teal-50 text-teal-600 border border-teal-100 flex items-center justify-center shrink-0">
+                            <i data-lucide="hourglass" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                `,
+                collectionRate: () => `
+                    <div class="group bg-slate-50/70 hover:bg-white px-3.5 py-2.5 rounded-xl border border-slate-200/80 hover:border-emerald-300 transition flex items-center justify-between gap-2.5">
+                        <div class="min-w-0">
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Tiến độ thu tiền & HĐ</div>
+                            <div class="text-base sm:text-lg font-extrabold text-slate-900 mt-0.5 truncate">${metrics.paidRatePct}% đã thanh toán</div>
+                            <div class="text-[11px] text-slate-500 truncate">Đã xuất HĐ: ${metrics.billedCount}/${metrics.contractCount} HĐ</div>
+                        </div>
+                        <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center shrink-0">
+                            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                `
+            };
+
+            container.innerHTML = activeIds
+                .map(id => (cardBuilders[id] ? cardBuilders[id]() : ''))
+                .join('');
+
+            applyKpiCollapseState();
+        }
+
         let modalSelectedServices = [];
 
         function parseRecordServices(rec) {
@@ -1469,49 +1724,6 @@
                 document.getElementById('loginUsername').focus();
             }
             if (window.lucide) window.lucide.createIcons();
-        };
-
-        function getRecentAccounts() {
-            try {
-                return JSON.parse(localStorage.getItem(RECENT_ACCOUNTS_KEY) || '[]');
-            } catch {
-                return [];
-            }
-        }
-
-        function saveRecentAccount(username, displayName) {
-            const list = getRecentAccounts().filter(item => item.username !== username);
-            list.unshift({ username, displayName });
-            localStorage.setItem(RECENT_ACCOUNTS_KEY, JSON.stringify(list.slice(0, 6)));
-            renderRecentAccounts();
-        }
-
-        function renderRecentAccounts() {
-            const list = getRecentAccounts();
-            const section = document.getElementById('recentAccountsSection');
-            const container = document.getElementById('recentAccountsList');
-            if (!section || !container) return;
-
-            if (list.length === 0) {
-                section.classList.add('hidden');
-                return;
-            }
-
-            section.classList.remove('hidden');
-            container.innerHTML = list.map(acc => `
-                <button type="button" onclick="quickFillLogin('${acc.username}')"
-                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 border border-slate-200 hover:border-blue-300 text-xs font-medium transition cursor-pointer">
-                    <span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
-                    <span>${acc.displayName}</span>
-                    <span class="text-[10px] text-slate-400 font-mono">(@${acc.username})</span>
-                </button>
-            `).join('');
-        }
-
-        window.quickFillLogin = function(username) {
-            switchAuthTab('login');
-            document.getElementById('loginUsername').value = username;
-            document.getElementById('loginPassword').focus();
         };
 
         async function authenticateFirebase() {
@@ -1753,7 +1965,6 @@
                     }
                     const forcePwd = Boolean(userData.mustChangePassword) || (username === 'admin' && String(userData.password) === 'admin123');
                     localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ username, displayName: userData.displayName }));
-                    saveRecentAccount(username, userData.displayName);
                     await enterWorkspace(username, userData.displayName, userData.records || [], userData.services || [...DEFAULT_SERVICES], "", userData.docStatuses || [...DEFAULT_DOC_STATUSES], { role: userData.role, mustChangePassword: forcePwd });
                 }
             } catch (err) {
@@ -1779,7 +1990,6 @@
                 if (snap.exists()) {
                     const d = snap.data();
                     localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ username: demoUser, displayName: d.displayName || demoDisplay }));
-                    saveRecentAccount(demoUser, d.displayName || demoDisplay);
                     await enterWorkspace(demoUser, d.displayName || demoDisplay, d.records || [], d.services || [...DEFAULT_SERVICES], d.googleClientId || "", d.docStatuses || [...DEFAULT_DOC_STATUSES]);
                 } else {
                     const initRecs = JSON.parse(JSON.stringify(SAMPLE_RECORDS));
@@ -1795,13 +2005,11 @@
                         updatedAt: new Date().toISOString()
                     });
                     localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ username: demoUser, displayName: demoDisplay }));
-                    saveRecentAccount(demoUser, demoDisplay);
                     await enterWorkspace(demoUser, demoDisplay, initRecs, [...DEFAULT_SERVICES], "", [...DEFAULT_DOC_STATUSES]);
                 }
             } else {
                 const initRecs = JSON.parse(JSON.stringify(SAMPLE_RECORDS));
                 localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ username: demoUser, displayName: demoDisplay }));
-                saveRecentAccount(demoUser, demoDisplay);
                 await enterWorkspace(demoUser, demoDisplay, initRecs, [...DEFAULT_SERVICES], "", [...DEFAULT_DOC_STATUSES]);
             }
             showToast('Đã vào tài khoản mẫu (kinhdoanh_vnpt / MK: 1234).', 'success');
@@ -1955,7 +2163,6 @@
             const adminBanner = document.getElementById('adminViewingBanner');
             if (adminBanner) adminBanner.classList.add('hidden');
             document.getElementById('loginPassword').value = '';
-            renderRecentAccounts();
             switchAuthTab('login');
             document.getElementById('authScreen').classList.remove('hidden');
             if (isAutoTimeout) {
@@ -1966,7 +2173,6 @@
         };
 
         async function restoreSessionOnBoot() {
-            renderRecentAccounts();
             try {
                 const lastAct = Number(localStorage.getItem('vnpt_worklog_last_activity_v3') || '0');
                 if (lastAct > 0 && (Date.now() - lastAct) >= IDLE_TIMEOUT_MS) {
@@ -2410,11 +2616,31 @@
             renderAll();
         };
 
+        window.toggleFilterPopover = function(forceState) {
+            const pop = document.getElementById('filterPopover');
+            if (!pop) return;
+            if (typeof forceState === 'boolean') {
+                pop.classList.toggle('hidden', !forceState);
+            } else {
+                pop.classList.toggle('hidden');
+            }
+            if (!pop.classList.contains('hidden')) {
+                const kwInput = document.getElementById('filterKeyword');
+                if (kwInput) setTimeout(() => kwInput.focus(), 30);
+            }
+            if (window.lucide) window.lucide.createIcons();
+        };
+
         document.addEventListener('click', (e) => {
             const wrapper = document.getElementById('compactFilterWrapper');
             const pop = document.getElementById('filterPopover');
             if (wrapper && pop && !wrapper.contains(e.target)) {
                 pop.classList.add('hidden');
+            }
+            const kpiWrap = document.getElementById('kpiCustomizeWrapper');
+            const kpiPop = document.getElementById('kpiCustomizePopover');
+            if (kpiWrap && kpiPop && !kpiWrap.contains(e.target)) {
+                kpiPop.classList.add('hidden');
             }
             const modalSvcWrap = document.getElementById('modalMultiServiceWrapper');
             const modalSvcDrop = document.getElementById('modalMultiServiceDropdown');
@@ -3241,22 +3467,33 @@
             const totalRevenue = computedRows.reduce((acc, r) => acc + r.fee, 0);
             const totalEquipmentFee = computedRows.reduce((acc, r) => acc + r.equipmentFee, 0);
             const totalEquipmentQty = computedRows.reduce((acc, r) => acc + r.equipmentQty, 0);
+            const totalRevenueAfterTax = Math.round((totalRevenue + totalEquipmentFee) * 1.08);
             const totalUnitSalary = computedRows.reduce((acc, r) => acc + r.eligibleUnitSalary, 0);
             const totalCommission = computedRows.reduce((acc, r) => acc + r.eligibleCommission, 0);
             const totalIncome = totalUnitSalary + totalCommission;
-            const unpaidDebt = computedRows.filter(r => !r.isPaid).reduce((acc, r) => acc + r.fee + r.equipmentFee, 0);
+            const unpaidRows = computedRows.filter(r => !r.isPaid);
+            const unpaidDebt = unpaidRows.reduce((acc, r) => acc + r.fee + r.equipmentFee, 0);
+            const pendingCommission = unpaidRows.reduce((acc, r) => acc + r.expectedCommission, 0);
+            const billedCount = computedRows.filter(r => r.isBilled).length;
+            const paidCount = computedRows.filter(r => r.isPaid).length;
+            const paidRatePct = computedRows.length > 0 ? Math.round((paidCount / computedRows.length) * 100) : 0;
 
-            document.getElementById('kpiTotalRevenue').textContent = formatCurrency(totalRevenue);
-            document.getElementById('kpiCountLabel').textContent = `${computedRows.length} hợp đồng hiển thị`;
-            document.getElementById('kpiUnitSalary').textContent = formatCurrency(totalUnitSalary);
-            document.getElementById('kpiCommission').textContent = formatCurrency(totalCommission);
-            document.getElementById('kpiTotalIncome').textContent = formatCurrency(totalIncome);
-
-            const periodTag = selectedPeriod !== 'ALL' ? ` (Kỳ ${selectedPeriod})` : ' (Tất cả kỳ)';
-            document.getElementById('kpiTotalIncomeTitle').textContent = `Tổng lương được nhận${periodTag}`;
-            document.getElementById('kpiTotalIncomeBreakdown').textContent =
-                `= Lương ĐG (${formatCurrency(totalUnitSalary)}) + Hoa hồng (${formatCurrency(totalCommission)})`;
-            document.getElementById('kpiUnpaidDebt').textContent = `Công nợ chưa thu: ${formatCurrency(unpaidDebt)}`;
+            renderKpiCards({
+                selectedPeriod,
+                contractCount: computedRows.length,
+                totalRevenue,
+                totalRevenueAfterTax,
+                totalEquipmentFee,
+                totalEquipmentQty,
+                totalUnitSalary,
+                totalCommission,
+                totalIncome,
+                unpaidDebt,
+                unpaidCount: unpaidRows.length,
+                pendingCommission,
+                billedCount,
+                paidRatePct
+            });
 
             const quickSumWrap = document.getElementById('toolbarPayrollQuickSum');
             const quickSumAmt = document.getElementById('toolbarPayrollQuickAmount');
