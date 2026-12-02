@@ -1837,6 +1837,8 @@
                             <th class="px-3 py-2.5 font-bold w-10 text-center">STT</th>
                             <th class="px-3 py-2.5 font-bold">Thành viên</th>
                             <th class="px-3 py-2.5 font-bold">Username</th>
+                            <th class="px-3 py-2.5 font-bold">Hoạt động gần nhất</th>
+                            <th class="px-3 py-2.5 font-bold text-center">Thời gian online</th>
                             <th class="px-3 py-2.5 font-bold text-center">Số HĐ</th>
                             <th class="px-3 py-2.5 font-bold text-right">Doanh thu trước thuế</th>
                             <th class="px-3 py-2.5 font-bold text-center">Thao tác quản trị</th>
@@ -2180,6 +2182,90 @@
 
         const IDLE_TIMEOUT_MS = 2 * 60 * 60 * 1000;
         let idleLogoutTimer = null;
+        let activityHeartbeatTimer = null;
+        let lastSessionTickMs = 0;
+
+        function formatDurationVN(totalSeconds) {
+            const sec = Math.max(0, Math.floor(Number(totalSeconds) || 0));
+            if (sec < 60) return `${sec} giây`;
+            const hours = Math.floor(sec / 3600);
+            const mins = Math.floor((sec % 3600) / 60);
+            if (hours > 0) return `${hours} giờ ${mins} phút`;
+            return `${mins} phút`;
+        }
+
+        function formatDateTimeFullVN(isoStr) {
+            if (!isoStr) return 'Chưa có dữ liệu';
+            const dt = new Date(isoStr);
+            if (isNaN(dt.getTime())) return 'Chưa có dữ liệu';
+            const timePart = dt.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            const datePart = dt.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+            return `${timePart} • ${datePart}`;
+        }
+
+        async function recordUserActivityHeartbeat(isLoginStart = false) {
+            if (!activeUsername) return;
+            const nowMs = Date.now();
+            const nowIso = new Date(nowMs).toISOString();
+
+            let deltaSeconds = 0;
+            if (!isLoginStart && lastSessionTickMs > 0) {
+                const diffSec = Math.floor((nowMs - lastSessionTickMs) / 1000);
+                if (diffSec > 0 && diffSec <= 300) {
+                    deltaSeconds = diffSec;
+                }
+            }
+            lastSessionTickMs = nowMs;
+
+            const store = getLocalUsersStore();
+            const prevLocal = store[activeUsername] || {};
+            const updatedTotalSec = (Number(prevLocal.totalOnlineSeconds) || 0) + deltaSeconds;
+            const updatedLastLogin = isLoginStart ? nowIso : (prevLocal.lastLoginAt || nowIso);
+
+            store[activeUsername] = {
+                ...prevLocal,
+                lastLoginAt: updatedLastLogin,
+                lastActiveAt: nowIso,
+                totalOnlineSeconds: updatedTotalSec
+            };
+            setLocalUsersStore(store);
+
+            if (db) {
+                try {
+                    const docRef = getUserAccountDocRef(activeUsername);
+                    const payload = {
+                        lastActiveAt: nowIso,
+                        totalOnlineSeconds: updatedTotalSec
+                    };
+                    if (isLoginStart) {
+                        payload.lastLoginAt = nowIso;
+                    }
+                    await setDoc(docRef, payload, { merge: true });
+                } catch (err) {
+                    console.warn('Activity heartbeat sync skipped:', err);
+                }
+            }
+        }
+
+        function startActivityHeartbeat() {
+            stopActivityHeartbeat();
+            lastSessionTickMs = Date.now();
+            recordUserActivityHeartbeat(true);
+            activityHeartbeatTimer = setInterval(() => {
+                if (activeUsername && document.visibilityState === 'visible') {
+                    recordUserActivityHeartbeat(false);
+                } else {
+                    lastSessionTickMs = Date.now();
+                }
+            }, 30000);
+        }
+
+        function stopActivityHeartbeat() {
+            if (activityHeartbeatTimer) {
+                clearInterval(activityHeartbeatTimer);
+                activityHeartbeatTimer = null;
+            }
+        }
 
         function resetIdleTimer() {
             if (!activeUsername) return;
@@ -3335,6 +3421,7 @@
             document.getElementById('googleClientIdInput').value = appState.googleClientId;
             document.getElementById('authScreen').classList.add('hidden');
             resetIdleTimer();
+            startActivityHeartbeat();
             subscribeToWorkspaceDoc(activeUsername);
 
             populateServiceSelects();
@@ -3434,6 +3521,9 @@
         }
 
         window.addEventListener('beforeunload', () => {
+            if (activeUsername) {
+                recordUserActivityHeartbeat(false);
+            }
             if (autoSaveTimer) {
                 clearTimeout(autoSaveTimer);
                 saveDataToCloud(true);
@@ -3442,6 +3532,10 @@
 
         window.handleLogout = function(isAutoTimeout = false) {
             toggleUserProfileMenu(false);
+            if (activeUsername) {
+                recordUserActivityHeartbeat(false);
+            }
+            stopActivityHeartbeat();
             if (idleLogoutTimer) {
                 clearTimeout(idleLogoutTimer);
                 idleLogoutTimer = null;
@@ -3666,7 +3760,7 @@
             if (!isAdminUser) return;
             const tbody = document.getElementById('adminMembersTableBody');
             if (tbody) {
-                tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-500">Đang tải danh sách thành viên...</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="8" class="py-6 text-center text-slate-500">Đang tải danh sách thành viên...</td></tr>`;
             }
 
             const membersMap = new Map();
@@ -3754,7 +3848,7 @@
             });
 
             if (list.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-500">Không tìm thấy thành viên nào phù hợp.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="8" class="py-6 text-center text-slate-500">Không tìm thấy thành viên nào phù hợp.</td></tr>`;
                 return;
             }
 
@@ -3764,6 +3858,20 @@
                 const isSelfAdmin = m.username === 'admin';
                 const safeUser = String(m.username).replace(/'/g, "\\'");
                 const safeName = String(m.displayName || m.username).replace(/'/g, "\\'");
+
+                const lastActiveIso = m.lastActiveAt || m.lastLoginAt || m.updatedAt || '';
+                const lastActiveMs = lastActiveIso ? new Date(lastActiveIso).getTime() : 0;
+                const isOnlineNow = lastActiveMs > 0 && (Date.now() - lastActiveMs) <= 2 * 60 * 1000;
+                const totalOnlineSec = Number(m.totalOnlineSeconds) || 0;
+
+                const activityBadgeHtml = isOnlineNow
+                    ? `<div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">
+                           <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                           <span>Đang hoạt động</span>
+                       </div>
+                       <div class="text-[10px] text-slate-500 mt-0.5">Vào lúc: ${formatDateTimeFullVN(m.lastLoginAt || lastActiveIso)}</div>`
+                    : `<div class="text-[11px] font-semibold text-slate-700">${formatDateTimeFullVN(lastActiveIso)}</div>
+                       ${m.lastLoginAt && m.lastLoginAt !== lastActiveIso ? `<div class="text-[10px] text-slate-400">Đăng nhập: ${formatDateTimeFullVN(m.lastLoginAt)}</div>` : ''}`;
 
                 return `
                     <tr class="hover:bg-slate-50">
@@ -3775,6 +3883,10 @@
                             </div>
                         </td>
                         <td class="px-3 py-2.5 font-mono text-slate-600">@${m.username}</td>
+                        <td class="px-3 py-2.5 whitespace-nowrap">${activityBadgeHtml}</td>
+                        <td class="px-3 py-2.5 text-center whitespace-nowrap">
+                            <span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-800 font-bold text-[11px]">${formatDurationVN(totalOnlineSec)}</span>
+                        </td>
                         <td class="px-3 py-2.5 text-center font-bold text-blue-700">${recs.length}</td>
                         <td class="px-3 py-2.5 text-right font-bold text-slate-800">${formatCurrency(totalRev)}</td>
                         <td class="px-3 py-2.5 text-center">
