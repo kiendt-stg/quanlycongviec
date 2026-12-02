@@ -1114,11 +1114,39 @@
                     <span>Tình hình công nợ</span>
                 </button>
 
-                <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer transition">
-                    <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-emerald-600"></i>
-                    <span>Nhập Excel</span>
+                <!-- Excel Import Dropdown (2 options: Tải file mẫu & Upload) -->
+                <div class="relative" id="excelImportMenuWrapper">
+                    <button type="button" onclick="toggleExcelImportMenu()"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer transition">
+                        <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-emerald-600"></i>
+                        <span>Nhập Excel</span>
+                        <i data-lucide="chevron-down" class="w-3 h-3 text-slate-500"></i>
+                    </button>
                     <input type="file" id="excelImportInput" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleExcelImport(event)">
-                </label>
+
+                    <div id="excelImportDropdown" class="hidden absolute right-0 mt-1.5 w-64 bg-white rounded-2xl shadow-2xl border border-slate-200 p-1.5 z-50 space-y-1">
+                        <div class="px-3 py-1.5 border-b border-slate-100">
+                            <div class="text-[11px] font-extrabold text-slate-800 uppercase tracking-wider">Nhập dữ liệu từ Excel</div>
+                            <div class="text-[10px] text-slate-500">Tải file mẫu chuẩn cột trước khi upload</div>
+                        </div>
+                        <button type="button" onclick="downloadExcelImportTemplate()"
+                            class="w-full flex items-start gap-2.5 px-3 py-2 rounded-xl text-left hover:bg-emerald-50 text-slate-800 transition cursor-pointer">
+                            <i data-lucide="file-down" class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"></i>
+                            <div>
+                                <div class="text-xs font-bold text-emerald-800">Tải file mẫu Excel (.xlsx)</div>
+                                <div class="text-[10px] text-slate-500">Gồm 19 cột chuẩn + sheet hướng dẫn</div>
+                            </div>
+                        </button>
+                        <button type="button" onclick="triggerExcelFileUpload()"
+                            class="w-full flex items-start gap-2.5 px-3 py-2 rounded-xl text-left hover:bg-blue-50 text-slate-800 transition cursor-pointer">
+                            <i data-lucide="upload" class="w-4 h-4 text-blue-600 shrink-0 mt-0.5"></i>
+                            <div>
+                                <div class="text-xs font-bold text-blue-800">Upload file Excel từ máy</div>
+                                <div class="text-[10px] text-slate-500">Chọn file .xlsx, .xls hoặc .csv</div>
+                            </div>
+                        </button>
+                    </div>
+                </div>
 
                 <button type="button" onclick="exportToExcel()"
                     class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition cursor-pointer">
@@ -3789,6 +3817,11 @@
             if (custDirWrap && custDirDrop && !custDirWrap.contains(e.target)) {
                 custDirDrop.classList.add('hidden');
             }
+            const excelWrap = document.getElementById('excelImportMenuWrapper');
+            const excelDrop = document.getElementById('excelImportDropdown');
+            if (excelWrap && excelDrop && !excelWrap.contains(e.target)) {
+                excelDrop.classList.add('hidden');
+            }
         });
 
         // =========================================================================
@@ -5545,6 +5578,156 @@
         // =========================================================================
         // 7. EXCEL IMPORT / EXPORT & GOOGLE DRIVE BACKUP
         // =========================================================================
+        window.toggleExcelImportMenu = function(forceState) {
+            const drop = document.getElementById('excelImportDropdown');
+            if (!drop) return;
+            if (typeof forceState === 'boolean') {
+                drop.classList.toggle('hidden', !forceState);
+            } else {
+                drop.classList.toggle('hidden');
+            }
+            if (window.lucide) window.lucide.createIcons();
+        };
+
+        window.triggerExcelFileUpload = function() {
+            toggleExcelImportMenu(false);
+            const inp = document.getElementById('excelImportInput');
+            if (inp) inp.click();
+        };
+
+        window.downloadExcelImportTemplate = function() {
+            toggleExcelImportMenu(false);
+            if (!window.XLSX) {
+                showToast('Thư viện Excel đang tải, vui lòng thử lại sau giây lát.', 'warning');
+                return;
+            }
+
+            // Sheet 1: Đúng 19 tiêu đề cột chuẩn + 3 dòng dữ liệu mẫu
+            const sampleSheetRows = [
+                {
+                    'Ngày tạo HĐ': '15/10/2026',
+                    'Trạng thái hồ sơ': 'Đủ hồ sơ',
+                    'Mã thanh toán': 'STG-LD/00287976',
+                    'Mã thuê bao': 'edu001orl',
+                    'Loại dịch vụ': 'VNPT-CA (Chữ ký số), VNPT-Invoice (Hóa đơn điện tử)',
+                    'MST / CCCD': '1801234567',
+                    'Tên khách hàng': 'Công ty TNHH Thương Mại Dịch Vụ Minh Phát',
+                    'Gói cước': 'CA-3 năm + HDDT 500 số',
+                    'Phí DV trước thuế': 2500000,
+                    'Phí thiết bị': 350000,
+                    'Số lượng thiết bị': 1,
+                    'Chu kỳ (tháng)': 36,
+                    'Ngày hết hạn': '20/10/2029',
+                    'Ngày xuất HĐ': '20/10/2026',
+                    'Số hóa đơn': '0001245',
+                    'Ngày thanh toán': '05/11/2026',
+                    '% Lương đơn giá': 10,
+                    '% Hoa hồng': 15,
+                    'Ghi chú': 'HĐ nhiều dịch vụ, đã xuất HĐ và đã thanh toán'
+                },
+                {
+                    'Ngày tạo HĐ': '04/11/2026',
+                    'Trạng thái hồ sơ': 'Đủ hồ sơ',
+                    'Mã thanh toán': 'STG-LD/00288102',
+                    'Mã thuê bao': 'bhxh045stg',
+                    'Loại dịch vụ': 'VNPT-BHXH (Bảo hiểm xã hội)',
+                    'MST / CCCD': '1800987654',
+                    'Tên khách hàng': 'Công ty Cổ Phần Xây Dựng An Khang',
+                    'Gói cước': 'IVAN 12 tháng',
+                    'Phí DV trước thuế': 1200000,
+                    'Phí thiết bị': 0,
+                    'Số lượng thiết bị': 0,
+                    'Chu kỳ (tháng)': 12,
+                    'Ngày hết hạn': '06/11/2027',
+                    'Ngày xuất HĐ': '06/11/2026',
+                    'Số hóa đơn': '0001312',
+                    'Ngày thanh toán': '',
+                    '% Lương đơn giá': 10,
+                    '% Hoa hồng': 12,
+                    'Ghi chú': 'Đã xuất HĐ nhưng khách chưa thanh toán'
+                },
+                {
+                    'Ngày tạo HĐ': '12/11/2026',
+                    'Trạng thái hồ sơ': 'Thiếu hồ sơ',
+                    'Mã thanh toán': 'STG-LD/00288299',
+                    'Mã thuê bao': 'hkd098ct',
+                    'Loại dịch vụ': 'VNPT-HKD (Hộ kinh doanh)',
+                    'MST / CCCD': '092089001234',
+                    'Tên khách hàng': 'Hộ Kinh Doanh Vật Tư Nông Nghiệp Thành Công',
+                    'Gói cước': 'HKD Cơ bản 1 năm',
+                    'Phí DV trước thuế': 900000,
+                    'Phí thiết bị': 0,
+                    'Số lượng thiết bị': 0,
+                    'Chu kỳ (tháng)': 12,
+                    'Ngày hết hạn': '',
+                    'Ngày xuất HĐ': '',
+                    'Số hóa đơn': '',
+                    'Ngày thanh toán': '',
+                    '% Lương đơn giá': 10,
+                    '% Hoa hồng': 10,
+                    'Ghi chú': 'Chưa xuất HĐ (để trống Số hóa đơn)'
+                }
+            ];
+
+            // Sheet 2: Hướng dẫn chi tiết từng cột
+            const guideRows = [
+                { 'Tên cột': 'Ngày tạo HĐ', 'Bắt buộc': 'Có', 'Định dạng / Giá trị hợp lệ': 'dd/mm/yyyy hoặc yyyy-mm-dd (hoặc ô Date Excel)', 'Ghi chú quy tắc': 'Dùng để xác định kỳ tính Lương đơn giá.' },
+                { 'Tên cột': 'Trạng thái hồ sơ', 'Bắt buộc': 'Không', 'Định dạng / Giá trị hợp lệ': 'Đủ hồ sơ, Thiếu hồ sơ, Chờ ký số, Đã bàn giao...', 'Ghi chú quy tắc': 'Mặc định là "Đủ hồ sơ" nếu để trống.' },
+                { 'Tên cột': 'Mã thanh toán', 'Bắt buộc': 'Có', 'Định dạng / Giá trị hợp lệ': 'Chuỗi ký tự (VD: STG-LD/00287976)', 'Ghi chú quy tắc': 'Mã định danh thanh toán của hợp đồng.' },
+                { 'Tên cột': 'Mã thuê bao', 'Bắt buộc': 'Có', 'Định dạng / Giá trị hợp lệ': 'Chuỗi ký tự (VD: edu001orl)', 'Ghi chú quy tắc': 'Mã thuê bao dịch vụ VNPT.' },
+                { 'Tên cột': 'Loại dịch vụ', 'Bắt buộc': 'Có', 'Định dạng / Giá trị hợp lệ': 'Tên dịch vụ, ngăn cách bằng dấu phẩy nếu chọn nhiều', 'Ghi chú quy tắc': 'VD: VNPT-CA (Chữ ký số), VNPT-Invoice (Hóa đơn điện tử)' },
+                { 'Tên cột': 'MST / CCCD', 'Bắt buộc': 'Không', 'Định dạng / Giá trị hợp lệ': 'Số/Chuỗi MST hoặc CCCD (VD: 1801234567)', 'Ghi chú quy tắc': 'Lưu vào danh bạ khách hàng để tự động gợi ý lần sau.' },
+                { 'Tên cột': 'Tên khách hàng', 'Bắt buộc': 'Có', 'Định dạng / Giá trị hợp lệ': 'Tên đầy đủ công ty hoặc cá nhân', 'Ghi chú quy tắc': 'Hiển thị chính trên bảng theo dõi và tin nhắn Zalo.' },
+                { 'Tên cột': 'Gói cước', 'Bắt buộc': 'Không', 'Định dạng / Giá trị hợp lệ': 'Tên gói cước đăng ký', 'Ghi chú quy tắc': 'VD: CA-3 năm, HDDT 500 số...' },
+                { 'Tên cột': 'Phí DV trước thuế', 'Bắt buộc': 'Có', 'Định dạng / Giá trị hợp lệ': 'Số nguyên > 0 (không nhập chữ VNĐ)', 'Ghi chú quy tắc': 'Cơ sở tính Lương đơn giá và Hoa hồng.' },
+                { 'Tên cột': 'Phí thiết bị', 'Bắt buộc': 'Không', 'Định dạng / Giá trị hợp lệ': 'Số nguyên >= 0', 'Ghi chú quy tắc': 'Doanh thu thiết bị đi kèm (Token, thiết bị mạng...).' },
+                { 'Tên cột': 'Số lượng thiết bị', 'Bắt buộc': 'Không', 'Định dạng / Giá trị hợp lệ': 'Số nguyên >= 0', 'Ghi chú quy tắc': 'Tổng số lượng thiết bị bàn giao.' },
+                { 'Tên cột': 'Chu kỳ (tháng)', 'Bắt buộc': 'Không', 'Định dạng / Giá trị hợp lệ': 'Số tháng (VD: 12, 24, 36)', 'Ghi chú quy tắc': 'Nếu > 0 và để trống Ngày hết hạn, hệ thống tự cộng tháng từ Ngày xuất HĐ (hoặc Ngày tạo HĐ).' },
+                { 'Tên cột': 'Ngày hết hạn', 'Bắt buộc': 'Không', 'Định dạng / Giá trị hợp lệ': 'dd/mm/yyyy hoặc để trống để tự tính', 'Ghi chú quy tắc': 'Dùng để cảnh báo gia hạn và gửi tin nhắn Zalo.' },
+                { 'Tên cột': 'Ngày xuất HĐ', 'Bắt buộc': 'Không', 'Định dạng / Giá trị hợp lệ': 'dd/mm/yyyy hoặc để trống nếu chưa xuất', 'Ghi chú quy tắc': 'Bắt buộc phải có ngày xuất HĐ thì mới lưu được Số hóa đơn.' },
+                { 'Tên cột': 'Số hóa đơn', 'Bắt buộc': 'Không', 'Định dạng / Giá trị hợp lệ': 'Số hóa đơn điện tử (VD: 0001245)', 'Ghi chú quy tắc': 'Nếu cột Ngày xuất HĐ trống, Số hóa đơn sẽ tự động bị khóa/xóa trống.' },
+                { 'Tên cột': 'Ngày thanh toán', 'Bắt buộc': 'Không', 'Định dạng / Giá trị hợp lệ': 'dd/mm/yyyy hoặc để trống nếu chưa thu tiền', 'Ghi chú quy tắc': 'Có ngày thanh toán thì mới tính thực nhận tiền Hoa hồng.' },
+                { 'Tên cột': '% Lương đơn giá', 'Bắt buộc': 'Không', 'Định dạng / Giá trị hợp lệ': 'Số phần trăm (Mặc định 10)', 'Ghi chú quy tắc': 'Nhập số 10 tương ứng 10%.' },
+                { 'Tên cột': '% Hoa hồng', 'Bắt buộc': 'Không', 'Định dạng / Giá trị hợp lệ': 'Số phần trăm (VD: 15)', 'Ghi chú quy tắc': 'Lưu sẵn % dự kiến, thực nhận khi có Ngày thanh toán.' },
+                { 'Tên cột': 'Ghi chú', 'Bắt buộc': 'Không', 'Định dạng / Giá trị hợp lệ': 'Văn bản tự do', 'Ghi chú quy tắc': 'Ghi chú thêm về tiến độ hồ sơ/công nợ.' }
+            ];
+
+            const wb = XLSX.utils.book_new();
+            const wsSample = XLSX.utils.json_to_sheet(sampleSheetRows);
+            wsSample['!cols'] = [
+                { wch: 14 }, { wch: 18 }, { wch: 20 }, { wch: 16 }, { wch: 42 },
+                { wch: 16 }, { wch: 38 }, { wch: 24 }, { wch: 18 }, { wch: 15 },
+                { wch: 18 }, { wch: 15 }, { wch: 15 }, { wch: 15 }, { wch: 15 },
+                { wch: 16 }, { wch: 16 }, { wch: 14 }, { wch: 32 }
+            ];
+
+            const wsGuide = XLSX.utils.json_to_sheet(guideRows);
+            wsGuide['!cols'] = [
+                { wch: 22 }, { wch: 12 }, { wch: 44 }, { wch: 62 }
+            ];
+
+            XLSX.utils.book_append_sheet(wb, wsSample, 'MauNhapDuLieu');
+            XLSX.utils.book_append_sheet(wb, wsGuide, 'HuongDanNhapLieu');
+            XLSX.writeFile(wb, 'Mau_Nhap_Cong_Viec_VNPT.xlsx');
+            showToast('Đã tải file mẫu Mau_Nhap_Cong_Viec_VNPT.xlsx (gồm dữ liệu mẫu & hướng dẫn).', 'success');
+        };
+
+        function parseExcelCellDateToISO(cellVal) {
+            if (cellVal === undefined || cellVal === null || String(cellVal).trim() === '') return '';
+            if (cellVal instanceof Date && !isNaN(cellVal.getTime())) {
+                return buildValidatedISODate(cellVal.getDate(), cellVal.getMonth() + 1, cellVal.getFullYear()) || '';
+            }
+            if (typeof cellVal === 'number' && Number.isFinite(cellVal) && cellVal > 20000 && cellVal < 100000) {
+                const utcDays = Math.floor(cellVal - 25569);
+                const dt = new Date(utcDays * 86400 * 1000);
+                if (!isNaN(dt.getTime())) {
+                    return buildValidatedISODate(dt.getUTCDate(), dt.getUTCMonth() + 1, dt.getUTCFullYear()) || '';
+                }
+            }
+            const parsed = parseFlexibleDateToISO(String(cellVal).trim());
+            return parsed || '';
+        }
+
         window.exportToExcel = function() {
             if (!window.XLSX) {
                 showToast('Thư viện Excel đang tải, vui lòng thử lại sau giây lát.', 'warning');
@@ -5560,7 +5743,7 @@
                 const ren = computeRenewalInfo(r);
                 return {
                     'STT': i + 1,
-                    'Ngày tạo HĐ': r.contractDate,
+                    'Ngày tạo HĐ': formatDateVN(r.contractDate),
                     'Trạng thái hồ sơ': r.docStatus,
                     'Mã thanh toán': r.paymentCode || '',
                     'Mã thuê bao': r.subscriberCode || '',
@@ -5568,14 +5751,14 @@
                     'MST / CCCD': r.taxId || '',
                     'Tên khách hàng': r.customerName,
                     'Gói cước': r.packageName,
-                    'Chu kỳ (Tháng)': r.cycleMonths || 0,
-                    'Ngày hết hạn': ren.expiryVN || '',
                     'Phí DV trước thuế': fee,
                     'Phí thiết bị': eqFee,
                     'Số lượng thiết bị': eqQty,
-                    'Ngày xuất HĐ': r.invoiceDate || '',
+                    'Chu kỳ (tháng)': r.cycleMonths || 0,
+                    'Ngày hết hạn': ren.expiryVN || '',
+                    'Ngày xuất HĐ': formatDateVN(r.invoiceDate || ''),
                     'Số hóa đơn': r.invoiceDate ? (r.invoiceNo || '') : '',
-                    'Ngày thanh toán': r.paymentDate || '',
+                    'Ngày thanh toán': formatDateVN(r.paymentDate || ''),
                     'Trạng thái thanh toán': isPaid ? 'Đã thanh toán' : 'Chưa thanh toán',
                     '% Lương đơn giá': uPct,
                     'Lương đơn giá': Math.round(fee * uPct / 100),
@@ -5601,23 +5784,49 @@
             reader.onload = function(e) {
                 try {
                     const data = new Uint8Array(e.target.result);
-                    const workbook = XLSX.read(data, { type: 'array' });
+                    const workbook = XLSX.read(data, { type: 'array', cellDates: true });
                     const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-                    const jsonRows = XLSX.utils.sheet_to_json(firstSheet);
+                    const rawRows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+
+                    // Lọc bỏ các dòng trống hoàn toàn
+                    const jsonRows = rawRows.filter(row =>
+                        Object.values(row).some(v => v !== null && v !== undefined && String(v).trim() !== '')
+                    );
 
                     if (!jsonRows.length) {
                         showToast('File Excel không có dữ liệu hợp lệ.', 'warning');
+                        event.target.value = '';
                         return;
                     }
 
+                    const todayIso = new Date().toISOString().slice(0, 10);
                     const imported = jsonRows.map((row, idx) => {
-                        const invDate = String(row['Ngày xuất HĐ'] || '').trim();
-                        const payDate = String(row['Ngày thanh toán'] || '').trim();
+                        const contractDate = parseExcelCellDateToISO(row['Ngày tạo HĐ']) || todayIso;
+                        const invDate = parseExcelCellDateToISO(row['Ngày xuất HĐ']);
+                        const payDate = parseExcelCellDateToISO(row['Ngày thanh toán']);
                         const rawSvc = String(row['Loại dịch vụ'] || DEFAULT_SERVICES[0]).trim();
                         const svcList = rawSvc.split(',').map(s => s.trim()).filter(Boolean);
+
+                        const rawCycle = row['Chu kỳ (tháng)'] !== undefined && row['Chu kỳ (tháng)'] !== ''
+                            ? row['Chu kỳ (tháng)']
+                            : row['Chu kỳ (Tháng)'];
+                        let cycleMonths = rawCycle !== undefined && rawCycle !== '' ? (Number(rawCycle) || 0) : 12;
+
+                        // Hỗ trợ đọc cả cột Ngày hết hạn nếu file có điền sẵn (tính ngược chu kỳ nếu cần) hoặc tự tính từ Chu kỳ
+                        const explicitExpiryIso = parseExcelCellDateToISO(row['Ngày hết hạn']);
+                        if (explicitExpiryIso && (!rawCycle || Number(rawCycle) <= 0)) {
+                            const baseForDiff = invDate || contractDate;
+                            if (baseForDiff) {
+                                const [y1, m1] = baseForDiff.split('-').map(Number);
+                                const [y2, m2] = explicitExpiryIso.split('-').map(Number);
+                                const diffMonths = (y2 - y1) * 12 + (m2 - m1);
+                                if (diffMonths > 0) cycleMonths = diffMonths;
+                            }
+                        }
+
                         return {
                             id: `imp_${Date.now()}_${idx}`,
-                            contractDate: String(row['Ngày tạo HĐ'] || new Date().toISOString().slice(0, 10)).trim(),
+                            contractDate,
                             docStatus: String(row['Trạng thái hồ sơ'] || 'Đủ hồ sơ').trim(),
                             paymentCode: String(row['Mã thanh toán'] || row['Mã giao dịch'] || '').trim(),
                             subscriberCode: String(row['Mã thuê bao'] || '').trim(),
@@ -5625,7 +5834,7 @@
                             service: svcList.join(', '),
                             taxId: String(row['MST / CCCD'] || '').trim(),
                             customerName: String(row['Tên khách hàng'] || 'Khách hàng mới').trim(),
-                            cycleMonths: Number(row['Chu kỳ (Tháng)']) || 12,
+                            cycleMonths,
                             packageName: String(row['Gói cước'] || '').trim(),
                             feePreTax: Number(row['Phí DV trước thuế']) || 0,
                             equipmentFee: Number(row['Phí thiết bị']) || 0,
@@ -5633,7 +5842,7 @@
                             invoiceDate: invDate,
                             invoiceNo: invDate ? String(row['Số hóa đơn'] || '').trim() : '',
                             paymentDate: payDate,
-                            unitSalaryPct: Number(row['% Lương đơn giá']) || 10,
+                            unitSalaryPct: row['% Lương đơn giá'] !== '' && row['% Lương đơn giá'] !== undefined ? (Number(row['% Lương đơn giá']) || 0) : 10,
                             commissionPct: Number(row['% Hoa hồng']) || 0,
                             note: String(row['Ghi chú'] || '').trim()
                         };
@@ -5647,7 +5856,7 @@
                     showToast(`Đã nhập thành công ${imported.length} dòng từ file Excel!`, 'success');
                 } catch (err) {
                     console.error("Excel import error:", err);
-                    showToast('Lỗi đọc file Excel. Vui lòng kiểm tra định dạng cột.', 'error');
+                    showToast('Lỗi đọc file Excel. Vui lòng tải file mẫu để kiểm tra đúng định dạng cột.', 'error');
                 }
                 event.target.value = '';
             };
