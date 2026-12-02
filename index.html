@@ -1698,7 +1698,13 @@
 
             <div class="flex items-center justify-between pt-4 mt-4 border-t border-slate-100">
                 <span class="text-[11px] text-slate-500">* Số liệu được tính tự động theo kỳ hợp đồng và trạng thái xuất hóa đơn / thanh toán.</span>
-                <button type="button" onclick="closeModal('debtStatusModal')" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold cursor-pointer">Đóng báo cáo</button>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="exportDebtReportToExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer">
+                        <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+                        <span>Xuất Excel Công Nợ</span>
+                    </button>
+                    <button type="button" onclick="closeModal('debtStatusModal')" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold cursor-pointer">Đóng báo cáo</button>
+                </div>
             </div>
         </div>
     </div>
@@ -1830,18 +1836,18 @@
             </div>
 
             <!-- Active Members List Table -->
-            <div id="adminActiveMembersSection" class="mt-3 rounded-2xl border border-slate-200 overflow-hidden max-h-[50vh] overflow-y-auto">
+            <div id="adminActiveMembersSection" class="mt-3 rounded-2xl border border-slate-200 overflow-x-auto max-h-[50vh] overflow-y-auto">
                 <table class="w-full text-left border-collapse text-xs">
                     <thead class="bg-slate-800 text-white sticky top-0 z-10">
                         <tr>
-                            <th class="px-3 py-2.5 font-bold w-10 text-center">STT</th>
-                            <th class="px-3 py-2.5 font-bold">Thành viên</th>
-                            <th class="px-3 py-2.5 font-bold">Username</th>
-                            <th class="px-3 py-2.5 font-bold">Hoạt động gần nhất</th>
-                            <th class="px-3 py-2.5 font-bold text-center">Thời gian online</th>
-                            <th class="px-3 py-2.5 font-bold text-center">Số HĐ</th>
-                            <th class="px-3 py-2.5 font-bold text-right">Doanh thu trước thuế</th>
-                            <th class="px-3 py-2.5 font-bold text-center">Thao tác quản trị</th>
+                            <th class="px-3 py-2.5 font-bold w-10 text-center whitespace-nowrap">STT</th>
+                            <th class="px-3 py-2.5 font-bold whitespace-nowrap">Thành viên</th>
+                            <th class="px-3 py-2.5 font-bold whitespace-nowrap">Username</th>
+                            <th class="px-3 py-2.5 font-bold whitespace-nowrap">Trạng thái</th>
+                            <th class="px-3 py-2.5 font-bold text-center whitespace-nowrap">Thời gian online</th>
+                            <th class="px-3 py-2.5 font-bold text-center whitespace-nowrap">Số HĐ</th>
+                            <th class="px-3 py-2.5 font-bold text-right whitespace-nowrap">Doanh thu trước thuế</th>
+                            <th class="px-3 py-2.5 font-bold text-center whitespace-nowrap">Thao tác quản trị</th>
                         </tr>
                     </thead>
                     <tbody id="adminMembersTableBody" class="divide-y divide-slate-200 bg-white">
@@ -2201,6 +2207,20 @@
             const timePart = dt.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
             const datePart = dt.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
             return `${timePart} • ${datePart}`;
+        }
+
+        function formatRelativeActivityVN(isoStr) {
+            if (!isoStr) return 'Chưa hoạt động';
+            const ts = new Date(isoStr).getTime();
+            if (!Number.isFinite(ts) || ts <= 0) return 'Chưa hoạt động';
+            const diffMs = Math.max(0, Date.now() - ts);
+            const diffMins = Math.floor(diffMs / 60000);
+            if (diffMins < 2) return 'Đang hoạt động';
+            if (diffMins < 60) return `Hoạt động ${diffMins} phút trước`;
+            const diffHours = Math.floor(diffMins / 60);
+            if (diffHours < 24) return `Hoạt động ${diffHours} giờ trước`;
+            const diffDays = Math.floor(diffHours / 24);
+            return `Hoạt động ${diffDays} ngày trước`;
         }
 
         async function recordUserActivityHeartbeat(isLoginStart = false) {
@@ -3863,45 +3883,47 @@
                 const lastActiveMs = lastActiveIso ? new Date(lastActiveIso).getTime() : 0;
                 const isOnlineNow = lastActiveMs > 0 && (Date.now() - lastActiveMs) <= 2 * 60 * 1000;
                 const totalOnlineSec = Number(m.totalOnlineSeconds) || 0;
+                const relStatusText = formatRelativeActivityVN(lastActiveIso);
 
                 const activityBadgeHtml = isOnlineNow
-                    ? `<div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">
+                    ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold whitespace-nowrap">
                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
                            <span>Đang hoạt động</span>
-                       </div>
-                       <div class="text-[10px] text-slate-500 mt-0.5">Vào lúc: ${formatDateTimeFullVN(m.lastLoginAt || lastActiveIso)}</div>`
-                    : `<div class="text-[11px] font-semibold text-slate-700">${formatDateTimeFullVN(lastActiveIso)}</div>
-                       ${m.lastLoginAt && m.lastLoginAt !== lastActiveIso ? `<div class="text-[10px] text-slate-400">Đăng nhập: ${formatDateTimeFullVN(m.lastLoginAt)}</div>` : ''}`;
+                       </span>`
+                    : `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-semibold whitespace-nowrap">
+                           <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                           <span>${relStatusText}</span>
+                       </span>`;
 
                 return `
                     <tr class="hover:bg-slate-50">
-                        <td class="px-3 py-2.5 text-center font-bold text-slate-600">${idx + 1}</td>
-                        <td class="px-3 py-2.5 font-bold text-slate-900">
+                        <td class="px-3 py-2.5 text-center font-bold text-slate-600 whitespace-nowrap">${idx + 1}</td>
+                        <td class="px-3 py-2.5 font-bold text-slate-900 whitespace-nowrap">
                             <div class="flex items-center gap-1.5">
                                 <span>${m.displayName || m.username}</span>
                                 ${isSelfAdmin ? '<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 text-[10px] font-extrabold">Admin</span>' : ''}
                             </div>
                         </td>
-                        <td class="px-3 py-2.5 font-mono text-slate-600">@${m.username}</td>
+                        <td class="px-3 py-2.5 font-mono text-slate-600 whitespace-nowrap">@${m.username}</td>
                         <td class="px-3 py-2.5 whitespace-nowrap">${activityBadgeHtml}</td>
                         <td class="px-3 py-2.5 text-center whitespace-nowrap">
                             <span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-800 font-bold text-[11px]">${formatDurationVN(totalOnlineSec)}</span>
                         </td>
-                        <td class="px-3 py-2.5 text-center font-bold text-blue-700">${recs.length}</td>
-                        <td class="px-3 py-2.5 text-right font-bold text-slate-800">${formatCurrency(totalRev)}</td>
-                        <td class="px-3 py-2.5 text-center">
-                            <div class="inline-flex flex-wrap items-center justify-center gap-1.5">
+                        <td class="px-3 py-2.5 text-center font-bold text-blue-700 whitespace-nowrap">${recs.length}</td>
+                        <td class="px-3 py-2.5 text-right font-bold text-slate-800 whitespace-nowrap">${formatCurrency(totalRev)}</td>
+                        <td class="px-3 py-2.5 text-center whitespace-nowrap">
+                            <div class="inline-flex items-center justify-center gap-1.5">
                                 <button type="button" onclick="adminViewMemberData('${safeUser}')"
-                                    class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold transition cursor-pointer">
+                                    class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold transition cursor-pointer whitespace-nowrap">
                                     Xem số liệu
                                 </button>
                                 <button type="button" onclick="openAdminResetPwdModal('${safeUser}', '${safeName}')"
-                                    class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-[11px] font-bold transition cursor-pointer">
+                                    class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-[11px] font-bold transition cursor-pointer whitespace-nowrap">
                                     Đổi MK
                                 </button>
                                 ${isSelfAdmin ? '' : `
                                     <button type="button" onclick="adminDeleteMember('${safeUser}', '${safeName}')"
-                                        class="px-2.5 py-1 rounded-lg bg-red-100 hover:bg-red-200 text-red-700 text-[11px] font-bold transition cursor-pointer">
+                                        class="px-2.5 py-1 rounded-lg bg-red-100 hover:bg-red-200 text-red-700 text-[11px] font-bold transition cursor-pointer whitespace-nowrap">
                                         Xóa
                                     </button>
                                 `}
@@ -6335,6 +6357,72 @@
             const fileName = `PhieuLuong_VNPT_${empUser}_${safePeriod}.xlsx`;
             XLSX.writeFile(wb, fileName);
             showToast(`Đã xuất Excel Phiếu Lương: ${fileName}`, 'success');
+        };
+
+        window.openDebtStatusModal = function() {
+            const select = document.getElementById('debtMonthFilter');
+            if (select) {
+                const prev = select.value;
+                const sortedPeriods = getAllAvailablePeriodsSorted();
+                select.innerHTML = `<option value="ALL">Tất cả các tháng</option>` +
+                    sortedPeriods.map(p => `<option value="${p}">Tháng ${p}</option>`).join('');
+                if (prev === 'ALL' || sortedPeriods.includes(prev)) {
+                    select.value = prev;
+                } else {
+                    const toolbarPeriod = document.getElementById('filterPayrollPeriod')?.value || 'ALL';
+                    select.value = (toolbarPeriod !== 'ALL' && sortedPeriods.includes(toolbarPeriod)) ? toolbarPeriod : 'ALL';
+                }
+            }
+            renderDebtStatusModal();
+            openModal('debtStatusModal');
+            if (window.lucide) window.lucide.createIcons();
+        };
+
+        window.exportDebtReportToExcel = function() {
+            if (!window.XLSX) {
+                showToast('Thư viện Excel đang tải, vui lòng thử lại sau giây lát.', 'warning');
+                return;
+            }
+            const selectedMonth = document.getElementById('debtMonthFilter')?.value || 'ALL';
+            const filtered = appState.records.filter(r => {
+                if (selectedMonth === 'ALL') return true;
+                return getMonthYearFromDate(r.contractDate) === selectedMonth;
+            });
+
+            const VAT_RATE = 1.08;
+            const rows = filtered.map((r, idx) => {
+                const sFee = Number(r.feePreTax) || 0;
+                const eFee = Number(r.equipmentFee) || 0;
+                const totalPre = sFee + eFee;
+                const totalAfter = Math.round(totalPre * VAT_RATE);
+                const isBilled = Boolean(r.invoiceDate && r.invoiceDate.trim() !== '');
+                const isPaid = Boolean(r.paymentDate && r.paymentDate.trim() !== '');
+                return {
+                    'STT': idx + 1,
+                    'Ngày tạo HĐ': formatDateVN(r.contractDate),
+                    'Mã thanh toán': r.paymentCode || '',
+                    'Mã thuê bao': r.subscriberCode || '',
+                    'MST / CCCD': r.taxId || '',
+                    'Khách hàng': r.customerName || '',
+                    'Dịch vụ': parseRecordServices(r).join(', '),
+                    'Phí DV trước thuế': sFee,
+                    'Phí thiết bị': eFee,
+                    'SL thiết bị': Number(r.equipmentQty) || 0,
+                    'Tổng trước thuế': totalPre,
+                    'Tổng sau thuế (8%)': totalAfter,
+                    'Xuất hóa đơn': isBilled ? `Đã xuất (${formatDateVN(r.invoiceDate)})` : 'Chưa xuất HĐ',
+                    'Số hóa đơn': isBilled ? (r.invoiceNo || '') : '',
+                    'Thanh toán': isPaid ? `Đã TT (${formatDateVN(r.paymentDate)})` : 'Còn nợ chưa TT'
+                };
+            });
+
+            const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{ 'Thông báo': 'Không có dữ liệu công nợ trong kỳ đã chọn' }]);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'BaoCaoCongNo');
+            const label = selectedMonth === 'ALL' ? 'TatCa' : selectedMonth.replace('/', '-');
+            const fileName = `BaoCaoCongNo_VNPT_${activeUsername || 'user'}_${label}.xlsx`;
+            XLSX.writeFile(wb, fileName);
+            showToast(`Đã xuất Excel Báo cáo công nợ: ${fileName}`, 'success');
         };
 
         window.renderDebtStatusModal = function() {
