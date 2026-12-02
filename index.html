@@ -66,25 +66,25 @@
             background-color: #0f172a;
         }
 
-        /* Row Color Rules as Requested:
+        /* Row Color Rules:
            1. Chưa xuất hóa đơn -> chữ ĐỎ (#b91c1c), nền XANH NHẠT (#e0f2fe) (hoặc xanh ngọc nhạt nếu đã thanh toán)
            2. Đã xuất hóa đơn -> chữ ĐEN (#0f172a), nền NÂU NHẠT (#f5ebe0) nếu chưa thanh toán, hoặc XANH NHẠT (#dcfce7) nếu đã thanh toán
         */
         tr.row-unbilled-unpaid {
-            background-color: #e0f2fe !important; /* Xanh nhạt */
-            color: #b91c1c !important; /* Chữ đỏ */
+            background-color: #e0f2fe !important;
+            color: #b91c1c !important;
         }
         tr.row-unbilled-paid {
-            background-color: #ccfbf1 !important; /* Xanh ngọc nhạt */
-            color: #b91c1c !important; /* Chữ đỏ */
+            background-color: #ccfbf1 !important;
+            color: #b91c1c !important;
         }
         tr.row-billed-unpaid {
-            background-color: #f5ebe0 !important; /* Nâu nhạt */
-            color: #0f172a !important; /* Chữ đen */
+            background-color: #f5ebe0 !important;
+            color: #0f172a !important;
         }
         tr.row-billed-paid {
-            background-color: #dcfce7 !important; /* Xanh nhạt (đã thanh toán) */
-            color: #0f172a !important; /* Chữ đen */
+            background-color: #dcfce7 !important;
+            color: #0f172a !important;
         }
 
         tr.row-unbilled-unpaid td.sticky-col-stt { background-color: #bae6fd !important; }
@@ -206,6 +206,10 @@
 
             <!-- TAB 2: REGISTER FORM (NO EMAIL REQUIRED) -->
             <form id="registerForm" class="hidden space-y-3.5">
+                <div id="registerLimitNoticeBox" class="hidden p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-semibold flex items-start gap-2">
+                    <i data-lucide="shield-alert" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+                    <span>Số lượng user đã đủ, vui lòng liên hệ Admin Kiendtstg( 0886307040) để được cấp tài khoản</span>
+                </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Tên đăng nhập (Viết liền không dấu) <span class="text-red-500">*</span></label>
                     <input type="text" id="regUsername" required placeholder="VD: nguyenvana"
@@ -821,7 +825,7 @@
             </div>
         </div>
 
-        <!-- 3. MAIN DATA TABLE (Giãn đầy toàn bộ chiều cao trống phía dưới) -->
+        <!-- 3. MAIN DATA TABLE -->
         <section class="flex-1 flex flex-col bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden min-h-[420px]">
             <div class="table-scroll-container flex-1 overflow-auto">
                 <table class="w-full text-left border-collapse text-xs">
@@ -1045,14 +1049,27 @@
                     <input type="text" id="adminMemberSearchInput" oninput="renderAdminMembersList()" placeholder="Tìm thành viên theo tên đăng nhập hoặc họ tên..."
                         class="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
                 </div>
-                <button type="button" onclick="loadAdminMembersList()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
-                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-                    <span>Làm mới danh sách</span>
-                </button>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" id="adminTabActiveMembersBtn" onclick="switchAdminMembersView('active')"
+                        class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-2xs">
+                        <i data-lucide="users" class="w-3.5 h-3.5"></i>
+                        <span>Đang hoạt động</span>
+                    </button>
+                    <button type="button" id="adminTabDeletedMembersBtn" onclick="switchAdminMembersView('deleted')"
+                        class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-amber-600"></i>
+                        <span>Khôi phục tài khoản (12h)</span>
+                        <span id="deletedMembersCountBadge" class="px-1.5 py-0.2 rounded-full bg-amber-600 text-white text-[10px]">0</span>
+                    </button>
+                    <button type="button" onclick="loadAdminMembersList()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
+                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                        <span>Làm mới</span>
+                    </button>
+                </div>
             </div>
 
-            <!-- Members List Table -->
-            <div class="mt-3 rounded-2xl border border-slate-200 overflow-hidden max-h-[50vh] overflow-y-auto">
+            <!-- Active Members List Table -->
+            <div id="adminActiveMembersSection" class="mt-3 rounded-2xl border border-slate-200 overflow-hidden max-h-[50vh] overflow-y-auto">
                 <table class="w-full text-left border-collapse text-xs">
                     <thead class="bg-slate-800 text-white sticky top-0 z-10">
                         <tr>
@@ -1068,6 +1085,31 @@
                         <!-- Rendered dynamically -->
                     </tbody>
                 </table>
+            </div>
+
+            <!-- Deleted Members Recovery Table (12-hour window) -->
+            <div id="adminDeletedMembersSection" class="hidden mt-3 space-y-2.5">
+                <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-center gap-2">
+                    <i data-lucide="clock" class="w-4 h-4 text-amber-600 shrink-0"></i>
+                    <span>Các tài khoản bị xóa sẽ được lưu tạm tại đây trong vòng <strong>12 giờ</strong> để khôi phục nguyên vẹn dữ liệu. Sau 12 giờ, tài khoản sẽ tự động xóa vĩnh viễn.</span>
+                </div>
+                <div class="rounded-2xl border border-slate-200 overflow-hidden max-h-[45vh] overflow-y-auto">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead class="bg-slate-800 text-white sticky top-0 z-10">
+                            <tr>
+                                <th class="px-3 py-2.5 font-bold w-10 text-center">STT</th>
+                                <th class="px-3 py-2.5 font-bold">Thành viên</th>
+                                <th class="px-3 py-2.5 font-bold">Username</th>
+                                <th class="px-3 py-2.5 font-bold text-center">Số HĐ</th>
+                                <th class="px-3 py-2.5 font-bold text-center">Thời gian còn lại</th>
+                                <th class="px-3 py-2.5 font-bold text-center">Khôi phục</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminDeletedMembersTableBody" class="divide-y divide-slate-200 bg-white">
+                            <!-- Rendered dynamically -->
+                        </tbody>
+                    </table>
+                </div>
             </div>
 
             <div class="flex justify-end pt-4 mt-4 border-t border-slate-100">
@@ -1103,11 +1145,38 @@
     <!-- ===================================================================== -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
+        const memoryStorageFallback = {};
+        const safeStorage = {
+            getItem(key) {
+                try {
+                    return window.localStorage.getItem(key);
+                } catch {
+                    return Object.prototype.hasOwnProperty.call(memoryStorageFallback, key)
+                        ? memoryStorageFallback[key]
+                        : null;
+                }
+            },
+            setItem(key, value) {
+                try {
+                    window.localStorage.setItem(key, value);
+                } catch {
+                    memoryStorageFallback[key] = String(value);
+                }
+            },
+            removeItem(key) {
+                try {
+                    window.localStorage.removeItem(key);
+                } catch {
+                    delete memoryStorageFallback[key];
+                }
+            }
+        };
+
         // =========================================================================
-        // 1. CẤU HÌNH FIREBASE CỦA BẠN (ĐỂ ĐỒNG BỘ DỮ LIỆU ĐA THIẾT BỊ)
+        // 1. CẤU HÌNH FIREBASE
         // =========================================================================
         const MANUAL_FIREBASE_CONFIG = {
             apiKey: "AIzaSyB7qHYQpVRXoG6JrL36FpZFNMNB4jQBg40",
@@ -1119,8 +1188,21 @@
         };
 
         const appId = 'vnpt-worklog-payroll-app';
+        let firebaseApp = null;
         let db = null;
         let auth = null;
+
+        try {
+            const firebaseConfig = (typeof __firebase_config !== 'undefined' && __firebase_config)
+                ? JSON.parse(__firebase_config)
+                : MANUAL_FIREBASE_CONFIG;
+            firebaseApp = initializeApp(firebaseConfig);
+            auth = getAuth(firebaseApp);
+            db = getFirestore(firebaseApp);
+        } catch (err) {
+            console.warn('Firebase init fallback to localStorage:', err);
+        }
+
         let currentUser = null;
         let activeUsername = '';
         let activeProfileName = '';
@@ -1129,184 +1211,224 @@
         let viewedMemberUsername = '';
         let viewedMemberDisplayName = '';
         let adminMembersCache = [];
+        let adminDeletedMembersCache = [];
+        let adminCurrentSubTab = 'active';
         let unsubscribeSnapshot = null;
         let autoSaveTimer = null;
         let isSaving = false;
 
         // =========================================================================
-        // TỰ ĐỘNG ĐĂNG XUẤT SAU 2 GIỜ KHÔNG TƯƠNG TÁC (2 * 60 * 60 * 1000 ms)
+        // 2. CONSTANTS, DEFAULT DATA & STATE
         // =========================================================================
+        const SESSION_STORAGE_KEY = 'vnpt_worklog_active_session_v3';
+        const RECENT_ACCOUNTS_KEY = 'vnpt_worklog_recent_accounts_v3';
+        const LOCAL_USERS_FALLBACK_KEY = 'vnpt_worklog_local_users_v3';
+        const LOCAL_DELETED_USERS_KEY = 'vnpt_worklog_deleted_users_v1';
+        const KPI_PREFS_STORAGE_KEY = 'vnpt_worklog_kpi_prefs_v1';
+        const RECOVERY_WINDOW_MS = 12 * 60 * 60 * 1000;
+        const MAX_SELF_REGISTERED_USERS = 10;
+        const USER_LIMIT_REACHED_MSG = 'Số lượng user đã đủ, vui lòng liên hệ Admin Kiendtstg( 0886307040) để được cấp tài khoản';
+
         const IDLE_TIMEOUT_MS = 2 * 60 * 60 * 1000;
         let idleLogoutTimer = null;
 
         function resetIdleTimer() {
             if (!activeUsername) return;
-            localStorage.setItem('vnpt_worklog_last_activity_v3', String(Date.now()));
+            safeStorage.setItem('vnpt_worklog_last_activity_v3', String(Date.now()));
             if (idleLogoutTimer) clearTimeout(idleLogoutTimer);
             idleLogoutTimer = setTimeout(() => {
                 if (activeUsername) {
-                    handleLogout(true);
+                    window.handleLogout(true);
                 }
             }, IDLE_TIMEOUT_MS);
         }
 
-        ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart', 'click'].forEach((evtName) => {
-            window.addEventListener(evtName, resetIdleTimer, { passive: true });
+        ['click', 'keydown', 'mousemove', 'scroll', 'touchstart'].forEach(evt => {
+            window.addEventListener(evt, () => {
+                if (activeUsername) resetIdleTimer();
+            }, { passive: true });
         });
 
-        try {
-            const firebaseConfig = MANUAL_FIREBASE_CONFIG;
-
-            if (firebaseConfig && firebaseConfig.apiKey && firebaseConfig.projectId) {
-                const app = initializeApp(firebaseConfig);
-                auth = getAuth(app);
-                db = getFirestore(app);
-            }
-        } catch (err) {
-            console.warn("Firebase initialization skipped, running in local fallback mode:", err);
-        }
-
-        // =========================================================================
-        // 2. DEFAULT DATA & APPLICATION STATE
-        // =========================================================================
-        const SESSION_STORAGE_KEY = 'vnpt_worklog_active_session_v3';
-        const RECENT_ACCOUNTS_KEY = 'vnpt_worklog_recent_accounts_v3';
-        const LOCAL_USERS_FALLBACK_KEY = 'vnpt_worklog_local_users_v3';
-
         const DEFAULT_SERVICES = [
-            "VNPT-CA (Chữ ký số)",
-            "VNPT-Invoice (Hóa đơn điện tử)",
-            "VNPT-BHXH",
-            "VNPT-HKD (Hộ kinh doanh)",
-            "VNPT-SmartCA",
-            "Internet / FiberVNN",
-            "VNPT-Pharmacy / HIS",
-            "Dịch vụ số khác"
+            'VNPT-CA (Chữ ký số)',
+            'VNPT-Invoice (Hóa đơn điện tử)',
+            'VNPT-BHXH (Bảo hiểm xã hội)',
+            'VNPT-HKD (Hộ kinh doanh)',
+            'VNPT-SmartCA',
+            'VNPT-iOffice',
+            'Internet FiberVNN / Leased Line',
+            'VNPT-Cloud / VPS'
         ];
 
         const DEFAULT_DOC_STATUSES = [
-            "Đủ hồ sơ",
-            "Thiếu hồ sơ",
-            "Chờ ký số",
-            "Đã bàn giao"
+            'Đủ hồ sơ',
+            'Thiếu hồ sơ',
+            'Chờ ký số',
+            'Đã bàn giao'
         ];
 
         const SAMPLE_RECORDS = [
             {
-                id: "rec_sample_1",
-                contractDate: "2026-10-18",
-                docStatus: "Đủ hồ sơ",
-                paymentCode: "STG-LD/00287976",
-                subscriberCode: "cto0116000027131",
-                services: ["VNPT-Invoice (Hóa đơn điện tử)"],
-                service: "VNPT-Invoice (Hóa đơn điện tử)",
-                taxId: "1801678912",
-                customerName: "Công ty CP Xây Dựng Cần Thơ",
-                packageName: "HDDT 1.000 số",
+                id: 'sample_1',
+                contractDate: '2026-10-15',
+                docStatus: 'Đủ hồ sơ',
+                paymentCode: 'STG-LD/00287976',
+                subscriberCode: 'edu001orl',
+                services: ['VNPT-CA (Chữ ký số)', 'VNPT-Invoice (Hóa đơn điện tử)'],
+                service: 'VNPT-CA (Chữ ký số), VNPT-Invoice (Hóa đơn điện tử)',
+                taxId: '1801234567',
+                customerName: 'Công ty TNHH Thương Mại Dịch Vụ Minh Phát',
+                packageName: 'CA-3 năm + HDDT 500 số',
+                feePreTax: 2500000,
+                equipmentFee: 350000,
+                equipmentQty: 1,
+                invoiceDate: '2026-10-20',
+                invoiceNo: '0001245',
+                paymentDate: '2026-11-05',
+                unitSalaryPct: 10,
+                commissionPct: 15,
+                note: 'HĐ tạo tháng 10, thanh toán tháng 11'
+            },
+            {
+                id: 'sample_2',
+                contractDate: '2026-11-04',
+                docStatus: 'Đủ hồ sơ',
+                paymentCode: 'STG-LD/00288102',
+                subscriberCode: 'bhxh045stg',
+                services: ['VNPT-BHXH (Bảo hiểm xã hội)'],
+                service: 'VNPT-BHXH (Bảo hiểm xã hội)',
+                taxId: '1800987654',
+                customerName: 'Công ty Cổ Phần Xây Dựng An Khang',
+                packageName: 'IVAN 12 tháng',
                 feePreTax: 1200000,
                 equipmentFee: 0,
                 equipmentQty: 0,
-                invoiceDate: "2026-10-20",
-                invoiceNo: "0001489",
-                paymentDate: "2026-11-05",
+                invoiceDate: '2026-11-06',
+                invoiceNo: '0001312',
+                paymentDate: '',
                 unitSalaryPct: 10,
                 commissionPct: 12,
-                note: "Khách thanh toán sang tháng 11"
+                note: 'Đã xuất HĐ, chờ kế toán chuyển khoản'
             },
             {
-                id: "rec_sample_2",
-                contractDate: "2026-11-08",
-                docStatus: "Đủ hồ sơ",
-                paymentCode: "STG-LD/00289713",
-                subscriberCode: "bus01sueq",
-                services: ["VNPT-BHXH"],
-                service: "VNPT-BHXH",
-                taxId: "1801789456",
-                customerName: "Doanh Nghiệp Tư Nhân Minh Phát",
-                packageName: "IVAN 3 năm",
-                feePreTax: 1100000,
-                equipmentFee: 500000,
-                equipmentQty: 1,
-                invoiceDate: "2026-11-09",
-                invoiceNo: "0001530",
-                paymentDate: "",
-                unitSalaryPct: 10,
-                commissionPct: 0,
-                note: "Chờ khách chuyển khoản"
-            },
-            {
-                id: "rec_sample_3",
-                contractDate: "2026-11-15",
-                docStatus: "Thiếu hồ sơ",
-                paymentCode: "STG-GH/00027488",
-                subscriberCode: "bus01uqaz",
-                services: ["VNPT-CA (Chữ ký số)"],
-                service: "VNPT-CA (Chữ ký số)",
-                taxId: "",
-                customerName: "Hộ Kinh Doanh Hoàng Gia",
-                packageName: "SmartCA 12 tháng",
-                feePreTax: 650000,
+                id: 'sample_3',
+                contractDate: '2026-11-12',
+                docStatus: 'Thiếu hồ sơ',
+                paymentCode: 'STG-LD/00288299',
+                subscriberCode: 'hkd098ct',
+                services: ['VNPT-HKD (Hộ kinh doanh)'],
+                service: 'VNPT-HKD (Hộ kinh doanh)',
+                taxId: '092089001234',
+                customerName: 'Hộ Kinh Doanh Cửa Hàng Vật Tư Nông Nghiệp Thành Công',
+                packageName: 'HKD Cơ bản 1 năm',
+                feePreTax: 900000,
                 equipmentFee: 0,
                 equipmentQty: 0,
-                invoiceDate: "",
-                invoiceNo: "",
-                paymentDate: "",
+                invoiceDate: '',
+                invoiceNo: '',
+                paymentDate: '',
                 unitSalaryPct: 10,
-                commissionPct: 0,
-                note: "Chưa xuất hóa đơn"
+                commissionPct: 10,
+                note: 'Chờ bổ sung GPKD để xuất hóa đơn'
             }
         ];
+
+        const KPI_DEFINITIONS = [
+            { id: 'revenuePreTax', label: 'Doanh thu trước thuế', desc: 'Tổng phí dịch vụ chưa VAT' },
+            { id: 'unitSalary', label: 'Tổng lương đơn giá', desc: 'Tính theo hợp đồng tạo trong kỳ' },
+            { id: 'commissionReceived', label: 'Hoa hồng thực nhận', desc: 'Hóa đơn đã thanh toán trong kỳ' },
+            { id: 'netIncome', label: 'Tổng lương nhận', desc: 'Lương đơn giá + Hoa hồng' },
+            { id: 'revenueAfterTax', label: 'Doanh thu sau thuế (8%)', desc: 'Bao gồm dịch vụ & thiết bị VAT' },
+            { id: 'unpaidDebt', label: 'Công nợ chưa thu', desc: 'Tổng tiền hợp đồng chưa thanh toán' },
+            { id: 'equipmentStats', label: 'Doanh thu & SL thiết bị', desc: 'Tổng tiền và số lượng thiết bị' },
+            { id: 'expectedCommission', label: 'Hoa hồng chờ thu', desc: 'Dự kiến nhận khi khách thanh toán' },
+            { id: 'collectionRate', label: 'Tiến độ thu tiền & HĐ', desc: 'Tỷ lệ hợp đồng đã xuất HĐ & thu tiền' }
+        ];
+
+        const DEFAULT_VISIBLE_KPIS = ['revenuePreTax', 'unitSalary', 'commissionReceived', 'netIncome'];
+
+        let kpiPreferences = (() => {
+            try {
+                const saved = JSON.parse(safeStorage.getItem(KPI_PREFS_STORAGE_KEY) || 'null');
+                if (saved && Array.isArray(saved.visible) && saved.visible.length > 0) {
+                    return { visible: saved.visible, collapsed: Boolean(saved.collapsed) };
+                }
+            } catch {}
+            return { visible: [...DEFAULT_VISIBLE_KPIS], collapsed: false };
+        })();
+
+        function saveKpiPreferences() {
+            try {
+                safeStorage.setItem(KPI_PREFS_STORAGE_KEY, JSON.stringify(kpiPreferences));
+            } catch {}
+        }
+
+        window.toggleKpiCustomizeMenu = function() {
+            const pop = document.getElementById('kpiCustomizePopover');
+            if (!pop) return;
+            pop.classList.toggle('hidden');
+            if (!pop.classList.contains('hidden')) {
+                renderKpiCustomizeChecklist();
+            }
+        };
 
         const appState = {
             records: [],
             services: [...DEFAULT_SERVICES],
             docStatuses: [...DEFAULT_DOC_STATUSES],
-            googleClientId: ""
+            googleClientId: ''
         };
 
-        const KPI_PREFS_STORAGE_KEY = 'vnpt_worklog_kpi_prefs_v1';
-        const DEFAULT_VISIBLE_KPIS = ['revenuePreTax', 'unitSalary', 'commissionReceived', 'netIncome'];
-        const KPI_DEFINITIONS = [
-            { id: 'revenuePreTax', label: 'Doanh thu trước thuế', desc: 'Tổng phí DV chưa VAT & số HĐ' },
-            { id: 'unitSalary', label: 'Tổng lương đơn giá', desc: 'Tính theo hợp đồng tạo trong kỳ' },
-            { id: 'commissionReceived', label: 'Hoa hồng thực nhận', desc: 'Tính theo hóa đơn thanh toán trong kỳ' },
-            { id: 'netIncome', label: 'Tổng lương được nhận', desc: 'Lương ĐG + Hoa hồng thực nhận' },
-            { id: 'revenueAfterTax', label: 'Doanh thu sau thuế (8%)', desc: 'Tổng doanh thu DV + TB gồm VAT' },
-            { id: 'unpaidDebt', label: 'Công nợ chưa thu', desc: 'Tổng giá trị hợp đồng chưa thanh toán' },
-            { id: 'equipmentStats', label: 'Doanh thu & SL thiết bị', desc: 'Tổng tiền thiết bị & số lượng máy' },
-            { id: 'expectedCommission', label: 'Hoa hồng chờ thu', desc: 'Dự kiến nhận khi khách thanh toán' },
-            { id: 'collectionRate', label: 'Tỷ lệ thanh toán & xuất HĐ', desc: 'Tiến độ xuất hóa đơn và thu tiền' }
-        ];
+        let modalSelectedServices = [];
 
-        let kpiPreferences = loadKpiPreferences();
+        function getUserAccountDocRef(username) {
+            const safeUser = normalizeUsername(username) || 'default_user';
+            return doc(db, 'artifacts', appId, 'public', 'data', 'users', safeUser);
+        }
 
-        function loadKpiPreferences() {
+        function getUsersCollectionRef() {
+            return collection(db, 'artifacts', appId, 'public', 'data', 'users');
+        }
+
+        function getDeletedUserDocRef(username) {
+            const safeUser = normalizeUsername(username) || 'default_user';
+            return doc(db, 'artifacts', appId, 'public', 'data', 'deleted_users', safeUser);
+        }
+
+        function getDeletedUsersCollectionRef() {
+            return collection(db, 'artifacts', appId, 'public', 'data', 'deleted_users');
+        }
+
+        function getLocalDeletedUsersStore() {
             try {
-                const raw = JSON.parse(localStorage.getItem(KPI_PREFS_STORAGE_KEY) || 'null');
-                if (raw && Array.isArray(raw.visible) && raw.visible.length > 0) {
-                    return {
-                        visible: raw.visible.filter(id => KPI_DEFINITIONS.some(k => k.id === id)),
-                        collapsed: Boolean(raw.collapsed)
-                    };
-                }
-            } catch {}
-            return { visible: [...DEFAULT_VISIBLE_KPIS], collapsed: false };
-        }
-
-        function saveKpiPreferences() {
-            localStorage.setItem(KPI_PREFS_STORAGE_KEY, JSON.stringify(kpiPreferences));
-        }
-
-        window.toggleKpiCustomizeMenu = function(forceState) {
-            const pop = document.getElementById('kpiCustomizePopover');
-            if (!pop) return;
-            const willOpen = typeof forceState === 'boolean' ? forceState : pop.classList.contains('hidden');
-            pop.classList.toggle('hidden', !willOpen);
-            if (willOpen) {
-                renderKpiCustomizeChecklist();
+                return JSON.parse(safeStorage.getItem(LOCAL_DELETED_USERS_KEY) || '{}');
+            } catch {
+                return {};
             }
-            if (window.lucide) window.lucide.createIcons();
-        };
+        }
+
+        function setLocalDeletedUsersStore(store) {
+            safeStorage.setItem(LOCAL_DELETED_USERS_KEY, JSON.stringify(store));
+        }
+
+        function formatRemainingRecoveryTime(deletedAtIso) {
+            const deletedTime = new Date(deletedAtIso).getTime();
+            if (!Number.isFinite(deletedTime)) return 'Hết hạn';
+            const remainingMs = (deletedTime + RECOVERY_WINDOW_MS) - Date.now();
+            if (remainingMs <= 0) return 'Hết hạn';
+            const totalMinutes = Math.floor(remainingMs / 60000);
+            const hours = Math.floor(totalMinutes / 60);
+            const mins = totalMinutes % 60;
+            return `${hours} giờ ${mins} phút`;
+        }
+
+        function getCurrentTargetUsername() {
+            return (isAdminUser && viewedMemberUsername) ? viewedMemberUsername : activeUsername;
+        }
+
+        function getCurrentTargetDisplayName() {
+            return (isAdminUser && viewedMemberUsername) ? (viewedMemberDisplayName || viewedMemberUsername) : activeProfileName;
+        }
 
         function renderKpiCustomizeChecklist() {
             const container = document.getElementById('kpiCustomizeChecklist');
@@ -1528,8 +1650,6 @@
             applyKpiCollapseState();
         }
 
-        let modalSelectedServices = [];
-
         function parseRecordServices(rec) {
             if (Array.isArray(rec.services) && rec.services.length > 0) {
                 return rec.services.map(s => String(s).trim()).filter(Boolean);
@@ -1716,6 +1836,7 @@
                 loginTabBtn.className = "py-2.5 px-3 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1.5 cursor-pointer";
                 loginForm.classList.add('hidden');
                 regForm.classList.remove('hidden');
+                checkSelfRegistrationQuota();
                 document.getElementById('regUsername').focus();
             } else {
                 loginTabBtn.className = "py-2.5 px-3 rounded-lg text-xs sm:text-sm font-bold bg-white text-blue-700 shadow-sm transition flex items-center justify-center gap-1.5 cursor-pointer";
@@ -1727,6 +1848,54 @@
             if (window.lucide) window.lucide.createIcons();
         };
 
+        async function getRegisteredUsersCount() {
+            const usernames = new Set();
+            const localStore = getLocalUsersStore();
+            Object.keys(localStore).forEach(u => {
+                const norm = normalizeUsername(u);
+                if (norm && norm !== 'admin' && norm !== 'kinhdoanh_vnpt') {
+                    usernames.add(norm);
+                }
+            });
+
+            if (db) {
+                try {
+                    currentUser = await authenticateFirebase();
+                    const snap = await getDocs(getUsersCollectionRef());
+                    snap.forEach(docSnap => {
+                        const data = docSnap.data();
+                        const norm = normalizeUsername(data.username || docSnap.id);
+                        if (norm && norm !== 'admin' && norm !== 'kinhdoanh_vnpt') {
+                            usernames.add(norm);
+                        }
+                    });
+                } catch (err) {
+                    console.warn('Error counting registered users from Firestore:', err);
+                }
+            }
+            return usernames.size;
+        }
+
+        async function checkSelfRegistrationQuota() {
+            const noticeBox = document.getElementById('registerLimitNoticeBox');
+            const regBtn = document.getElementById('registerSubmitBtn');
+            const totalUsers = await getRegisteredUsersCount();
+            const isFull = totalUsers >= MAX_SELF_REGISTERED_USERS;
+
+            if (noticeBox) {
+                noticeBox.classList.toggle('hidden', !isFull);
+            }
+            if (regBtn) {
+                regBtn.disabled = isFull;
+                regBtn.classList.toggle('opacity-50', isFull);
+                regBtn.classList.toggle('cursor-not-allowed', isFull);
+            }
+            if (isFull) {
+                showAuthError(USER_LIMIT_REACHED_MSG);
+            }
+            return isFull;
+        }
+
         async function authenticateFirebase() {
             if (!auth) return { uid: 'guest' };
             if (auth.currentUser) return auth.currentUser;
@@ -1737,23 +1906,6 @@
                 console.warn("Auth fallback to direct Firestore access:", error.code || error.message);
                 return { uid: 'direct_firestore_user' };
             }
-        }
-
-        function getUserAccountDocRef(username) {
-            const safeUser = normalizeUsername(username) || 'default_user';
-            return doc(db, 'artifacts', appId, 'public', 'data', 'users', safeUser);
-        }
-
-        function getUsersCollectionRef() {
-            return collection(db, 'artifacts', appId, 'public', 'data', 'users');
-        }
-
-        function getCurrentTargetUsername() {
-            return (isAdminUser && viewedMemberUsername) ? viewedMemberUsername : activeUsername;
-        }
-
-        function getCurrentTargetDisplayName() {
-            return (isAdminUser && viewedMemberUsername) ? (viewedMemberDisplayName || viewedMemberUsername) : activeProfileName;
         }
 
         async function ensureDefaultAdminAccount() {
@@ -1793,26 +1945,25 @@
 
         function getLocalUsersStore() {
             try {
-                return JSON.parse(localStorage.getItem(LOCAL_USERS_FALLBACK_KEY) || '{}');
+                return JSON.parse(safeStorage.getItem(LOCAL_USERS_FALLBACK_KEY) || '{}');
             } catch {
                 return {};
             }
         }
 
         function setLocalUsersStore(store) {
-            localStorage.setItem(LOCAL_USERS_FALLBACK_KEY, JSON.stringify(store));
+            safeStorage.setItem(LOCAL_USERS_FALLBACK_KEY, JSON.stringify(store));
         }
 
         function saveRecentAccount(username, displayName) {
             try {
-                const list = JSON.parse(localStorage.getItem(RECENT_ACCOUNTS_KEY) || '[]');
+                const list = JSON.parse(safeStorage.getItem(RECENT_ACCOUNTS_KEY) || '[]');
                 const filtered = Array.isArray(list) ? list.filter(item => item && item.username !== username) : [];
                 filtered.unshift({ username, displayName, lastLogin: new Date().toISOString() });
-                localStorage.setItem(RECENT_ACCOUNTS_KEY, JSON.stringify(filtered.slice(0, 8)));
+                safeStorage.setItem(RECENT_ACCOUNTS_KEY, JSON.stringify(filtered.slice(0, 8)));
             } catch {}
         }
 
-        // Register New Account
         document.getElementById('registerForm').addEventListener('submit', async (e) => {
             e.preventDefault();
             showAuthError('');
@@ -1841,6 +1992,18 @@
 
             try {
                 currentUser = await authenticateFirebase();
+                const currentUserCount = await getRegisteredUsersCount();
+                if (currentUserCount >= MAX_SELF_REGISTERED_USERS) {
+                    const noticeBox = document.getElementById('registerLimitNoticeBox');
+                    if (noticeBox) noticeBox.classList.remove('hidden');
+                    showAuthError(USER_LIMIT_REACHED_MSG);
+                    regBtn.disabled = true;
+                    regBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                    regBtn.innerHTML = origHtml;
+                    if (window.lucide) window.lucide.createIcons();
+                    return;
+                }
+
                 const initialRecords = JSON.parse(JSON.stringify(SAMPLE_RECORDS));
                 const initialServices = [...DEFAULT_SERVICES];
 
@@ -1886,7 +2049,7 @@
                     setLocalUsersStore(store);
                 }
 
-                localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ username, displayName }));
+                safeStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ username, displayName }));
                 saveRecentAccount(username, displayName);
                 await enterWorkspace(username, displayName, initialRecords, initialServices, "", [...DEFAULT_DOC_STATUSES]);
                 showToast(`Tạo tài khoản "@${username}" thành công!`, 'success');
@@ -1900,7 +2063,6 @@
             }
         });
 
-        // Login Existing Account
         document.getElementById('loginForm').addEventListener('submit', async (e) => {
             e.preventDefault();
             showAuthError('');
@@ -1946,7 +2108,7 @@
 
                     const displayName = userData.displayName || username;
                     const forcePwd = Boolean(userData.mustChangePassword) || (username === 'admin' && String(userData.password) === 'admin123');
-                    localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ username, displayName }));
+                    safeStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ username, displayName }));
                     saveRecentAccount(username, displayName);
                     await enterWorkspace(
                         username,
@@ -1974,7 +2136,7 @@
                         return;
                     }
                     const forcePwd = Boolean(userData.mustChangePassword) || (username === 'admin' && String(userData.password) === 'admin123');
-                    localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ username, displayName: userData.displayName }));
+                    safeStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ username, displayName: userData.displayName }));
                     await enterWorkspace(username, userData.displayName, userData.records || [], userData.services || [...DEFAULT_SERVICES], "", userData.docStatuses || [...DEFAULT_DOC_STATUSES], { role: userData.role, mustChangePassword: forcePwd });
                 }
             } catch (err) {
@@ -1987,7 +2149,6 @@
             }
         });
 
-        // Quick Demo Login
         document.getElementById('quickDemoLoginBtn').addEventListener('click', async () => {
             showAuthError('');
             const demoUser = 'kinhdoanh_vnpt';
@@ -1995,31 +2156,37 @@
             currentUser = await authenticateFirebase();
 
             if (db) {
-                const userDocRef = getUserAccountDocRef(demoUser);
-                const snap = await getDoc(userDocRef);
-                if (snap.exists()) {
-                    const d = snap.data();
-                    localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ username: demoUser, displayName: d.displayName || demoDisplay }));
-                    await enterWorkspace(demoUser, d.displayName || demoDisplay, d.records || [], d.services || [...DEFAULT_SERVICES], d.googleClientId || "", d.docStatuses || [...DEFAULT_DOC_STATUSES]);
-                } else {
+                try {
+                    const userDocRef = getUserAccountDocRef(demoUser);
+                    const snap = await getDoc(userDocRef);
+                    if (snap.exists()) {
+                        const d = snap.data();
+                        safeStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ username: demoUser, displayName: d.displayName || demoDisplay }));
+                        await enterWorkspace(demoUser, d.displayName || demoDisplay, d.records || [], d.services || [...DEFAULT_SERVICES], d.googleClientId || "", d.docStatuses || [...DEFAULT_DOC_STATUSES]);
+                    } else {
+                        const initRecs = JSON.parse(JSON.stringify(SAMPLE_RECORDS));
+                        await setDoc(userDocRef, {
+                            username: demoUser,
+                            displayName: demoDisplay,
+                            password: '1234',
+                            records: initRecs,
+                            services: [...DEFAULT_SERVICES],
+                            docStatuses: [...DEFAULT_DOC_STATUSES],
+                            googleClientId: "",
+                            createdAt: new Date().toISOString(),
+                            updatedAt: new Date().toISOString()
+                        });
+                        safeStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ username: demoUser, displayName: demoDisplay }));
+                        await enterWorkspace(demoUser, demoDisplay, initRecs, [...DEFAULT_SERVICES], "", [...DEFAULT_DOC_STATUSES]);
+                    }
+                } catch (err) {
                     const initRecs = JSON.parse(JSON.stringify(SAMPLE_RECORDS));
-                    await setDoc(userDocRef, {
-                        username: demoUser,
-                        displayName: demoDisplay,
-                        password: '1234',
-                        records: initRecs,
-                        services: [...DEFAULT_SERVICES],
-                        docStatuses: [...DEFAULT_DOC_STATUSES],
-                        googleClientId: "",
-                        createdAt: new Date().toISOString(),
-                        updatedAt: new Date().toISOString()
-                    });
-                    localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ username: demoUser, displayName: demoDisplay }));
+                    safeStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ username: demoUser, displayName: demoDisplay }));
                     await enterWorkspace(demoUser, demoDisplay, initRecs, [...DEFAULT_SERVICES], "", [...DEFAULT_DOC_STATUSES]);
                 }
             } else {
                 const initRecs = JSON.parse(JSON.stringify(SAMPLE_RECORDS));
-                localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ username: demoUser, displayName: demoDisplay }));
+                safeStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ username: demoUser, displayName: demoDisplay }));
                 await enterWorkspace(demoUser, demoDisplay, initRecs, [...DEFAULT_SERVICES], "", [...DEFAULT_DOC_STATUSES]);
             }
             showToast('Đã vào tài khoản mẫu (kinhdoanh_vnpt / MK: 1234).', 'success');
@@ -2066,25 +2233,29 @@
 
         function subscribeToWorkspaceDoc(targetUser) {
             if (db) {
-                const userDocRef = getUserAccountDocRef(targetUser);
-                if (unsubscribeSnapshot) unsubscribeSnapshot();
-                unsubscribeSnapshot = onSnapshot(userDocRef, (snapshot) => {
-                    if (snapshot.exists() && !isSaving) {
-                        const remote = snapshot.data();
-                        if (Array.isArray(remote.records)) {
-                            appState.records = remote.records;
-                            appState.services = remote.services || appState.services;
-                            appState.docStatuses = remote.docStatuses || appState.docStatuses;
-                            populateServiceSelects();
-                            populatePayrollPeriods();
-                            renderAll();
+                try {
+                    const userDocRef = getUserAccountDocRef(targetUser);
+                    if (unsubscribeSnapshot) unsubscribeSnapshot();
+                    unsubscribeSnapshot = onSnapshot(userDocRef, (snapshot) => {
+                        if (snapshot.exists() && !isSaving) {
+                            const remote = snapshot.data();
+                            if (Array.isArray(remote.records)) {
+                                appState.records = remote.records;
+                                appState.services = remote.services || appState.services;
+                                appState.docStatuses = remote.docStatuses || appState.docStatuses;
+                                populateServiceSelects();
+                                populatePayrollPeriods();
+                                renderAll();
+                            }
                         }
-                    }
-                }, (err) => {
-                    console.error("Snapshot error:", err);
-                    updateSaveBadge('error', 'Chưa mở Rules Cloud');
-                });
-                updateSaveBadge('saved', 'Đã lưu đám mây');
+                    }, (err) => {
+                        console.error("Snapshot error:", err);
+                        updateSaveBadge('error', 'Chưa mở Rules Cloud');
+                    });
+                    updateSaveBadge('saved', 'Đã lưu đám mây');
+                } catch (err) {
+                    updateSaveBadge('saved', 'Đã lưu cục bộ');
+                }
             } else {
                 updateSaveBadge('saved', 'Đã lưu cục bộ');
             }
@@ -2162,8 +2333,8 @@
                 saveDataToCloud(true);
             }
             if (unsubscribeSnapshot) unsubscribeSnapshot();
-            localStorage.removeItem(SESSION_STORAGE_KEY);
-            localStorage.removeItem('vnpt_worklog_last_activity_v3');
+            safeStorage.removeItem(SESSION_STORAGE_KEY);
+            safeStorage.removeItem('vnpt_worklog_last_activity_v3');
             activeUsername = '';
             activeProfileName = '';
             isAdminUser = false;
@@ -2184,14 +2355,14 @@
 
         async function restoreSessionOnBoot() {
             try {
-                const lastAct = Number(localStorage.getItem('vnpt_worklog_last_activity_v3') || '0');
+                const lastAct = Number(safeStorage.getItem('vnpt_worklog_last_activity_v3') || '0');
                 if (lastAct > 0 && (Date.now() - lastAct) >= IDLE_TIMEOUT_MS) {
-                    localStorage.removeItem(SESSION_STORAGE_KEY);
-                    localStorage.removeItem('vnpt_worklog_last_activity_v3');
+                    safeStorage.removeItem(SESSION_STORAGE_KEY);
+                    safeStorage.removeItem('vnpt_worklog_last_activity_v3');
                     showToast('Phiên làm việc trước đã hết hạn sau 2 giờ không tương tác. Vui lòng đăng nhập lại.', 'warning');
                     return;
                 }
-                const savedSession = JSON.parse(localStorage.getItem(SESSION_STORAGE_KEY) || 'null');
+                const savedSession = JSON.parse(safeStorage.getItem(SESSION_STORAGE_KEY) || 'null');
                 if (savedSession && savedSession.username) {
                     currentUser = await authenticateFirebase();
                     if (savedSession.username === 'admin') {
@@ -2227,6 +2398,7 @@
                 console.warn("Session restore skipped:", e);
             }
         }
+
         window.openChangePasswordModal = function(isForced = false) {
             toggleUserProfileMenu(false);
             if (!activeUsername) return;
@@ -2337,12 +2509,37 @@
         });
 
         // =========================================================================
-        // ADMIN MEMBER MANAGEMENT & VIEW MEMBER WORKSPACE
+        // ADMIN MEMBER MANAGEMENT, 12-HOUR RECOVERY & VIEW MEMBER WORKSPACE
         // =========================================================================
+        window.switchAdminMembersView = function(tab) {
+            adminCurrentSubTab = tab === 'deleted' ? 'deleted' : 'active';
+            const activeBtn = document.getElementById('adminTabActiveMembersBtn');
+            const deletedBtn = document.getElementById('adminTabDeletedMembersBtn');
+            const activeSec = document.getElementById('adminActiveMembersSection');
+            const deletedSec = document.getElementById('adminDeletedMembersSection');
+
+            if (adminCurrentSubTab === 'deleted') {
+                deletedBtn.className = "px-3 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-2xs";
+                activeBtn.className = "px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer";
+                activeSec.classList.add('hidden');
+                deletedSec.classList.remove('hidden');
+                renderAdminDeletedMembersList();
+            } else {
+                activeBtn.className = "px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-2xs";
+                deletedBtn.className = "px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer";
+                deletedSec.classList.add('hidden');
+                activeSec.classList.remove('hidden');
+                renderAdminMembersList();
+            }
+            if (window.lucide) window.lucide.createIcons();
+        };
+
         window.openAdminMembersModal = async function() {
             toggleUserProfileMenu(false);
             if (!isAdminUser) return;
+            adminCurrentSubTab = 'active';
             openModal('adminMembersModal');
+            switchAdminMembersView('active');
             await loadAdminMembersList();
             if (window.lucide) window.lucide.createIcons();
         };
@@ -2380,8 +2577,53 @@
                 return String(a.displayName || a.username).localeCompare(String(b.displayName || b.username));
             });
 
+            await loadAdminDeletedMembersList();
             renderAdminMembersList();
+            renderAdminDeletedMembersList();
         };
+
+        async function loadAdminDeletedMembersList() {
+            const deletedMap = new Map();
+            const localDelStore = getLocalDeletedUsersStore();
+            const now = Date.now();
+            let localChanged = false;
+
+            Object.entries(localDelStore).forEach(([uname, item]) => {
+                const delTs = new Date(item?.deletedAt || 0).getTime();
+                if (item && Number.isFinite(delTs) && (now - delTs) < RECOVERY_WINDOW_MS) {
+                    deletedMap.set(uname, { ...item, username: uname });
+                } else {
+                    delete localDelStore[uname];
+                    localChanged = true;
+                }
+            });
+            if (localChanged) setLocalDeletedUsersStore(localDelStore);
+
+            if (db) {
+                try {
+                    const snap = await getDocs(getDeletedUsersCollectionRef());
+                    for (const docSnap of snap.docs) {
+                        const data = docSnap.data();
+                        const uname = data.username || docSnap.id;
+                        const delTs = new Date(data.deletedAt || 0).getTime();
+                        if (Number.isFinite(delTs) && (now - delTs) < RECOVERY_WINDOW_MS) {
+                            deletedMap.set(uname, { ...data, username: uname });
+                        } else {
+                            deleteDoc(getDeletedUserDocRef(uname)).catch(() => {});
+                        }
+                    }
+                } catch (err) {
+                    console.warn('Could not load deleted_users from Firestore:', err);
+                }
+            }
+
+            adminDeletedMembersCache = Array.from(deletedMap.values()).sort((a, b) =>
+                new Date(b.deletedAt).getTime() - new Date(a.deletedAt).getTime()
+            );
+
+            const badge = document.getElementById('deletedMembersCountBadge');
+            if (badge) badge.textContent = adminDeletedMembersCache.length;
+        }
 
         window.renderAdminMembersList = function() {
             const tbody = document.getElementById('adminMembersTableBody');
@@ -2438,6 +2680,51 @@
                     </tr>
                 `;
             }).join('');
+        };
+
+        window.renderAdminDeletedMembersList = function() {
+            const tbody = document.getElementById('adminDeletedMembersTableBody');
+            if (!tbody) return;
+            const query = normalizeSearchText(document.getElementById('adminMemberSearchInput')?.value || '');
+            const validList = adminDeletedMembersCache.filter(m => {
+                const delTs = new Date(m.deletedAt || 0).getTime();
+                if (!Number.isFinite(delTs) || (Date.now() - delTs) >= RECOVERY_WINDOW_MS) return false;
+                if (!query) return true;
+                const hay = normalizeSearchText(`${m.username} ${m.displayName || ''}`);
+                return hay.includes(query);
+            });
+
+            if (validList.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-500">Không có tài khoản nào đang chờ khôi phục trong 12 giờ qua.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = validList.map((m, idx) => {
+                const recs = Array.isArray(m.records) ? m.records : [];
+                const safeUser = String(m.username).replace(/'/g, "\\'");
+                const safeName = String(m.displayName || m.username).replace(/'/g, "\\'");
+                const remainLabel = formatRemainingRecoveryTime(m.deletedAt);
+
+                return `
+                    <tr class="hover:bg-amber-50/40">
+                        <td class="px-3 py-2.5 text-center font-bold text-slate-600">${idx + 1}</td>
+                        <td class="px-3 py-2.5 font-bold text-slate-900">${m.displayName || m.username}</td>
+                        <td class="px-3 py-2.5 font-mono text-slate-600">@${m.username}</td>
+                        <td class="px-3 py-2.5 text-center font-bold text-blue-700">${recs.length}</td>
+                        <td class="px-3 py-2.5 text-center">
+                            <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold text-[11px]">Còn ${remainLabel}</span>
+                        </td>
+                        <td class="px-3 py-2.5 text-center">
+                            <button type="button" onclick="adminRestoreDeletedMember('${safeUser}', '${safeName}')"
+                                class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition inline-flex items-center gap-1 cursor-pointer">
+                                <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
+                                <span>Khôi phục ngay</span>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+            if (window.lucide) window.lucide.createIcons();
         };
 
         document.getElementById('adminAddMemberForm').addEventListener('submit', async (e) => {
@@ -2542,14 +2829,36 @@
             if (!isAdminUser || username === 'admin') return;
             const confirmed = await showConfirmDialog(
                 'Xóa tài khoản thành viên',
-                `Bạn có chắc chắn muốn xóa thành viên "${displayName}" (@${username}) và toàn bộ dữ liệu hợp đồng của người này không?`
+                `Bạn có chắc chắn muốn xóa thành viên "${displayName}" (@${username}) không? (Bạn có thể khôi phục lại tài khoản và toàn bộ dữ liệu trong vòng 12 giờ).`
             );
             if (!confirmed) return;
 
             try {
+                let targetAccountData = adminMembersCache.find(m => m.username === username) || getLocalUsersStore()[username];
                 if (db) {
+                    const snap = await getDoc(getUserAccountDocRef(username));
+                    if (snap.exists()) {
+                        targetAccountData = { ...snap.data(), username };
+                    }
+                }
+
+                const backupPayload = {
+                    ...(targetAccountData || { username, displayName }),
+                    username,
+                    displayName: targetAccountData?.displayName || displayName,
+                    deletedAt: new Date().toISOString(),
+                    deletedBy: activeUsername
+                };
+
+                const delLocalStore = getLocalDeletedUsersStore();
+                delLocalStore[username] = backupPayload;
+                setLocalDeletedUsersStore(delLocalStore);
+
+                if (db) {
+                    await setDoc(getDeletedUserDocRef(username), backupPayload);
                     await deleteDoc(getUserAccountDocRef(username));
                 }
+
                 const store = getLocalUsersStore();
                 delete store[username];
                 setLocalUsersStore(store);
@@ -2557,11 +2866,72 @@
                 if (viewedMemberUsername === username) {
                     await exitAdminMemberView();
                 }
-                showToast(`Đã xóa thành viên "${displayName}" (@${username}).`, 'info');
+                showToast(`Đã xóa "${displayName}" (@${username}). Có thể khôi phục trong mục Khôi phục tài khoản trong 12 giờ.`, 'info');
                 await loadAdminMembersList();
             } catch (err) {
                 console.error('Delete member error:', err);
                 showToast('Không thể xóa thành viên lúc này.', 'error');
+            }
+        };
+
+        window.adminRestoreDeletedMember = async function(username, displayName) {
+            if (!isAdminUser) return;
+            let backupItem = adminDeletedMembersCache.find(m => m.username === username) || getLocalDeletedUsersStore()[username];
+
+            if (db) {
+                try {
+                    const snap = await getDoc(getDeletedUserDocRef(username));
+                    if (snap.exists()) {
+                        backupItem = { ...snap.data(), username };
+                    }
+                } catch (err) {
+                    console.warn('Fallback to cached deleted member:', err);
+                }
+            }
+
+            if (!backupItem) {
+                showToast('Không tìm thấy dữ liệu sao lưu của tài khoản này.', 'error');
+                return;
+            }
+
+            const delTs = new Date(backupItem.deletedAt || 0).getTime();
+            if (!Number.isFinite(delTs) || (Date.now() - delTs) >= RECOVERY_WINDOW_MS) {
+                showToast('Tài khoản này đã quá thời hạn 12 giờ kể từ lúc xóa nên không thể khôi phục!', 'error');
+                await loadAdminMembersList();
+                return;
+            }
+
+            try {
+                const restoredAccount = { ...backupItem };
+                delete restoredAccount.deletedAt;
+                delete restoredAccount.deletedBy;
+                restoredAccount.restoredAt = new Date().toISOString();
+                restoredAccount.updatedAt = new Date().toISOString();
+
+                if (db) {
+                    const activeSnap = await getDoc(getUserAccountDocRef(username));
+                    if (activeSnap.exists()) {
+                        showToast(`Tên đăng nhập "@${username}" hiện đã được đăng ký lại bởi người dùng khác!`, 'error');
+                        return;
+                    }
+                    await setDoc(getUserAccountDocRef(username), restoredAccount);
+                    await deleteDoc(getDeletedUserDocRef(username));
+                }
+
+                const store = getLocalUsersStore();
+                store[username] = restoredAccount;
+                setLocalUsersStore(store);
+
+                const delStore = getLocalDeletedUsersStore();
+                delete delStore[username];
+                setLocalDeletedUsersStore(delStore);
+
+                showToast(`Đã khôi phục thành công tài khoản "${displayName}" (@${username}) cùng toàn bộ dữ liệu!`, 'success');
+                await loadAdminMembersList();
+                switchAdminMembersView('active');
+            } catch (err) {
+                console.error('Restore deleted member error:', err);
+                showToast('Lỗi khi khôi phục tài khoản. Vui lòng thử lại.', 'error');
             }
         };
 
@@ -3270,7 +3640,6 @@
                 });
             });
 
-            // Auto-sort rows ascending (A-Z / oldest to newest) by contractDate
             computedRows.sort((a, b) => {
                 const dA = String(a.rec.contractDate || '');
                 const dB = String(b.rec.contractDate || '');
@@ -3295,7 +3664,7 @@
                 tbody.innerHTML = computedRows.map((item, idx) => {
                     const {
                         rec, isBilled, isPaid, contractPeriod, fee, equipmentFee, equipmentQty, unitSalaryPct,
-                        configuredCommPct, effectiveCommPct, fullUnitSalary, fullCommission, expectedCommission,
+                        configuredCommPct, fullUnitSalary, fullCommission, expectedCommission,
                         eligibleUnitSalary, eligibleCommission, isPriorContractPaidThisMonth, isPaidInFutureMonth
                     } = item;
                     const hasInvoiceDate = Boolean(rec.invoiceDate && rec.invoiceDate.trim() !== '');
@@ -3371,7 +3740,6 @@
                                     class="cell-input w-[54px] text-center font-semibold">
                             </td>
 
-                            <!-- Ngày xuất hóa đơn -->
                             <td class="px-2.5 py-2 whitespace-nowrap border-r border-slate-300/60">
                                 <div class="relative inline-flex items-center">
                                     <input type="text" inputmode="numeric" maxlength="10"
@@ -3389,7 +3757,6 @@
                                 </div>
                             </td>
 
-                            <!-- Số hóa đơn -->
                             <td class="px-2.5 py-2 whitespace-nowrap border-r border-slate-300/60" title="${hasInvoiceDate ? 'Nhập số hóa đơn' : 'Vui lòng nhập Ngày xuất hóa đơn trước'}">
                                 <input type="text" value="${hasInvoiceDate ? (rec.invoiceNo || '') : ''}"
                                     placeholder="${hasInvoiceDate ? 'Số HĐ...' : 'Khóa'}"
@@ -3398,7 +3765,6 @@
                                     class="cell-input w-[96px] font-mono">
                             </td>
 
-                            <!-- Ngày thanh toán -->
                             <td class="px-2.5 py-2 whitespace-nowrap border-r border-slate-300/60">
                                 <div class="relative inline-flex items-center">
                                     <input type="text" inputmode="numeric" maxlength="10"
@@ -3416,7 +3782,6 @@
                                 </div>
                             </td>
 
-                            <!-- Thanh toán -->
                             <td class="px-2.5 py-2 whitespace-nowrap border-r border-slate-300/60 text-center">
                                 <label class="inline-flex items-center justify-center gap-1.5 cursor-not-allowed select-none">
                                     <input type="checkbox" ${isPaid ? 'checked' : ''} disabled class="w-3.5 h-3.5 rounded text-emerald-600">
@@ -3426,7 +3791,6 @@
                                 </label>
                             </td>
 
-                            <!-- % Lương đơn giá -->
                             <td class="px-2.5 py-2 whitespace-nowrap border-r border-slate-300/60 text-center">
                                 <div class="inline-flex items-center gap-0.5">
                                     <input type="number" min="0" max="100" step="0.5" value="${unitSalaryPct}"
@@ -3436,12 +3800,10 @@
                                 </div>
                             </td>
 
-                            <!-- Lương đơn giá -->
                             <td class="px-3 py-2.5 whitespace-nowrap border-r border-slate-300/60 text-right">
                                 ${unitSalaryHtml}
                             </td>
 
-                            <!-- % Hoa hồng -->
                             <td class="px-2.5 py-2 whitespace-nowrap border-r border-slate-300/60 text-center">
                                 <div class="inline-flex items-center gap-0.5" title="${isPaid ? 'Nhập % hoa hồng' : 'Đã lưu % hoa hồng dự kiến — Tiền hoa hồng bằng 0 ₫ cho đến khi thanh toán'}">
                                     <input type="number" min="0" max="100" step="0.5" value="${configuredCommPct}"
@@ -3451,12 +3813,10 @@
                                 </div>
                             </td>
 
-                            <!-- Hoa hồng -->
                             <td class="px-3 py-2.5 whitespace-nowrap border-r border-slate-300/60 text-right">
                                 ${commissionHtml}
                             </td>
 
-                            <!-- Thao tác -->
                             <td class="px-2.5 py-2 whitespace-nowrap text-center">
                                 <div class="inline-flex items-center gap-1">
                                     <button type="button" onclick="openEditRecordModal('${rec.id}')" title="Sửa chi tiết"
@@ -3846,7 +4206,6 @@
             let equipPreTax = 0;
             let equipQtyTotal = 0;
 
-            let billedPreTax = 0, billedCount = 0;
             let paidPreTax = 0, paidCount = 0;
             let unpaidBilledPreTax = 0, unpaidBilledCount = 0;
             let unbilledPreTax = 0, unbilledCount = 0;
@@ -3865,8 +4224,6 @@
                 const isPaid = Boolean(r.paymentDate && r.paymentDate.trim() !== '');
 
                 if (isBilled) {
-                    billedPreTax += rowPreTax;
-                    billedCount++;
                     if (isPaid) {
                         paidPreTax += rowPreTax;
                         paidCount++;
@@ -4112,6 +4469,9 @@
         // 8. BOOTSTRAP APPLICATION
         // =========================================================================
         if (window.lucide) window.lucide.createIcons();
+        window.addEventListener('load', () => {
+            if (window.lucide) window.lucide.createIcons();
+        });
         restoreSessionOnBoot();
     </script>
 </body>
