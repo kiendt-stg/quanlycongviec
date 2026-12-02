@@ -182,7 +182,7 @@
                     <div class="relative">
                         <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
                         <input type="text" id="loginUsername" required autocomplete="username"
-                            placeholder="VD: kinhdoanh_vnpt hoặc admin"
+                            placeholder="VD: kiendt.stg, kinhdoanh_vnpt hoặc admin"
                             class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
                     </div>
                 </div>
@@ -1406,6 +1406,7 @@
         let currentDisplayMode = window.innerWidth < 768 ? "card" : "table";
         let selectedModalServices = [];
         let activityHeartbeatTimer = null;
+        let unsubscribeAccounts = null;
 
         // -------------------- PWA MANIFEST SETUP --------------------
         (function setupVnptPwaManifest() {
@@ -1680,6 +1681,16 @@
                         lastActiveAt: Date.now() - 12 * 60 * 1000
                     };
                 }
+                if (!parsed["kiendt.stg"]) {
+                    parsed["kiendt.stg"] = {
+                        username: "kiendt.stg",
+                        fullName: "Kiên ĐT (STG)",
+                        password: "Kiendt@123",
+                        role: "user",
+                        workLocation: "VNPT Sóc Trăng",
+                        lastActiveAt: Date.now()
+                    };
+                }
                 localStorage.setItem(STORAGE_KEYS.ACCOUNTS, JSON.stringify(parsed));
                 return parsed;
             } catch {
@@ -1789,13 +1800,29 @@
                 }
                 firebaseReady = true;
 
-                // Sync accounts metadata
-                const accSnap = await getDoc(doc(db, "artifacts", appId, "public", "data", "vnpt_meta", "accounts"));
+                // Sync accounts metadata & subscribe real-time updates across devices
+                const accDocRef = doc(db, "artifacts", appId, "public", "data", "vnpt_meta", "accounts");
+                const accSnap = await getDoc(accDocRef);
                 if (accSnap.exists() && accSnap.data()?.accounts) {
                     const localMap = getAccountsMap();
                     const merged = { ...localMap, ...accSnap.data().accounts };
                     localStorage.setItem(STORAGE_KEYS.ACCOUNTS, JSON.stringify(merged));
+                } else {
+                    const initialMap = getAccountsMap();
+                    await setDoc(accDocRef, { accounts: initialMap }, { merge: true });
                 }
+
+                if (unsubscribeAccounts) unsubscribeAccounts();
+                unsubscribeAccounts = onSnapshot(accDocRef, (snap) => {
+                    if (snap.exists() && snap.data()?.accounts) {
+                        const localMap = getAccountsMap();
+                        const merged = { ...localMap, ...snap.data().accounts };
+                        localStorage.setItem(STORAGE_KEYS.ACCOUNTS, JSON.stringify(merged));
+                        if (!document.getElementById("adminMembersModal").classList.contains("hidden")) {
+                            renderAdminMembersTable();
+                        }
+                    }
+                }, () => {});
             } catch {
                 firestoreAllowed = false;
                 updateSyncBadge(false);
@@ -1836,21 +1863,42 @@
             }
         };
 
-        window.togglePasswordVisibility = function (inputId, btn) {
+        window.togglePasswordVisibility = function (inputId, btnEl) {
             const inp = document.getElementById(inputId);
             if (!inp) return;
-            inp.type = inp.type === "password" ? "text" : "password";
+            const isPass = inp.type === "password";
+            inp.type = isPass ? "text" : "password";
+            if (btnEl && window.lucide) {
+                btnEl.innerHTML = `<i data-lucide="${isPass ? "eye-off" : "eye"}" class="w-4 h-4"></i>`;
+                lucide.createIcons();
+            }
         };
 
-        window.handleLoginSubmit = function (e) {
+        window.handleLoginSubmit = async function (e) {
             e.preventDefault();
             const u = document.getElementById("loginUsername").value.trim().toLowerCase();
             const p = document.getElementById("loginPassword").value;
             const errBox = document.getElementById("loginErrorBox");
-            const accounts = getAccountsMap();
+            const submitBtn = document.getElementById("loginSubmitBtn");
+
+            let accounts = getAccountsMap();
+
+            // Nếu chưa thấy tài khoản ở bộ nhớ cục bộ của trình duyệt hiện tại, kiểm tra lại trực tiếp trên Cloud
+            if ((!accounts[u] || accounts[u].password !== p) && firebaseReady && firestoreAllowed && db) {
+                try {
+                    if (submitBtn) submitBtn.disabled = true;
+                    const accSnap = await getDoc(doc(db, "artifacts", appId, "public", "data", "vnpt_meta", "accounts"));
+                    if (accSnap.exists() && accSnap.data()?.accounts) {
+                        accounts = { ...accounts, ...accSnap.data().accounts };
+                        localStorage.setItem(STORAGE_KEYS.ACCOUNTS, JSON.stringify(accounts));
+                    }
+                } catch {} finally {
+                    if (submitBtn) submitBtn.disabled = false;
+                }
+            }
 
             if (!accounts[u] || accounts[u].password !== p) {
-                errBox.textContent = "Tên đăng nhập hoặc mật khẩu không chính xác!";
+                errBox.textContent = "Tên đăng nhập hoặc mật khẩu không chính xác! (Nếu dùng trình duyệt/thiết bị mới, hãy đảm bảo tài khoản đã được tạo hoặc thử lại).";
                 errBox.classList.remove("hidden");
                 return;
             }
