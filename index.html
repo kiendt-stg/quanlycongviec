@@ -655,6 +655,59 @@
         .toast-item {
             animation: slideInRight 0.25s ease-out forwards;
         }
+
+        /* =====================================================================
+           3. PAYSLIP A4 PRINT STYLES (@media print)
+           ===================================================================== */
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 12mm;
+            }
+            body * {
+                visibility: hidden !important;
+            }
+            #payslipModal,
+            #payslipPrintArea,
+            #payslipPrintArea * {
+                visibility: visible !important;
+            }
+            #payslipModal {
+                position: absolute !important;
+                inset: 0 !important;
+                background: #ffffff !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                display: block !important;
+                overflow: visible !important;
+                z-index: 99999 !important;
+            }
+            #payslipModalDialog {
+                box-shadow: none !important;
+                border: none !important;
+                max-width: 100% !important;
+                width: 100% !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            #payslipPrintArea {
+                border: none !important;
+                padding: 0 !important;
+                box-shadow: none !important;
+                color: #0f172a !important;
+                background: #ffffff !important;
+            }
+            #payslipPrintArea table {
+                page-break-inside: auto;
+            }
+            #payslipPrintArea tr {
+                page-break-inside: avoid;
+                page-break-after: auto;
+            }
+        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -1300,6 +1353,14 @@
                     </div>
                 </div>
 
+                <!-- Payslip & Period Closing Trigger Button -->
+                <button type="button" onclick="openPayslipModal()"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition cursor-pointer">
+                    <i data-lucide="file-check-2" class="w-3.5 h-3.5"></i>
+                    <span>Phiếu lương / Chốt sổ</span>
+                    <span id="toolbarPeriodLockIcon" class="hidden inline-flex items-center px-1.5 py-0.5 rounded bg-emerald-400 text-slate-950 text-[10px] font-extrabold">Đã chốt</span>
+                </button>
+
                 <!-- COMPACT GROUPED FILTER BOX -->
                 <div class="relative" id="compactFilterWrapper">
                     <button type="button" id="toggleFilterBoxBtn" onclick="toggleFilterPopover()"
@@ -1441,6 +1502,11 @@
                 <span class="text-[11px] font-semibold text-slate-600">Tổng lương nhận kỳ <strong id="bannerPeriodLabel" class="text-indigo-700"></strong>:</span>
                 <span id="bannerFormulaBreakdown" class="text-[11px] font-bold text-slate-700">0 ₫ + 0 ₫ =</span>
                 <span id="bannerTotalNetSalary" class="text-sm font-extrabold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-lg border border-emerald-200">0 ₫</span>
+                <button type="button" onclick="openPayslipModal()"
+                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold transition cursor-pointer ml-1">
+                    <i data-lucide="printer" class="w-3 h-3"></i>
+                    <span>Phiếu lương / Chốt sổ</span>
+                </button>
             </div>
         </div>
 
@@ -1813,6 +1879,194 @@
         </div>
     </div>
 
+    <!-- ===================================================================== -->
+    <!-- PAYSLIP & PERIOD CLOSING MODAL (CHỐT SỔ & PHIẾU LƯƠNG ĐỐI SOÁT A4)   -->
+    <!-- ===================================================================== -->
+    <div id="payslipModal" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-[94] flex items-center justify-center p-4 overflow-y-auto">
+        <div id="payslipModalDialog" class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full p-5 sm:p-6 border border-slate-200 my-auto">
+            <!-- Modal Control Header (Hidden on Print) -->
+            <div class="no-print flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-slate-200">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
+                        <i data-lucide="file-check-2" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-extrabold text-slate-900">Phiếu Lương & Đối Soát Cuối Tháng</h3>
+                        <p class="text-xs text-slate-500">Chốt số liệu kỳ lương, bảo vệ dữ liệu đã đối soát và xuất Phiếu lương chuẩn A4</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeModal('payslipModal')" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Action & Period Lock Bar (Hidden on Print) -->
+            <div class="no-print mt-3.5 p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <label class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                        <i data-lucide="calendar" class="w-4 h-4 text-indigo-600"></i>
+                        <span>Chọn kỳ lương:</span>
+                    </label>
+                    <select id="payslipPeriodSelect" onchange="renderPayslipPreview()"
+                        class="px-3 py-1.5 rounded-xl border border-indigo-300 bg-white text-xs font-extrabold text-slate-900">
+                    </select>
+                    <span id="payslipLockStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                        Chưa chốt sổ
+                    </span>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" id="toggleLockPeriodBtn" onclick="toggleLockSelectedPayslipPeriod()"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition cursor-pointer">
+                        <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+                        <span>Chốt sổ kỳ này</span>
+                    </button>
+                    <button type="button" onclick="exportPayslipToExcel()"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold transition cursor-pointer">
+                        <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-emerald-400"></i>
+                        <span>Xuất Excel Phiếu Lương</span>
+                    </button>
+                    <button type="button" onclick="printPayslipA4()"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs transition cursor-pointer">
+                        <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                        <span>In / Lưu PDF</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- A4 PAYSLIP PRINTABLE PREVIEW AREA -->
+            <div id="payslipPrintArea" class="mt-4 bg-white border border-slate-300 rounded-xl p-5 sm:p-7 text-slate-900 space-y-5">
+                <!-- Header -->
+                <div class="flex flex-wrap items-start justify-between gap-4 pb-4 border-b-2 border-slate-800">
+                    <div>
+                        <div class="text-xs font-extrabold uppercase tracking-wider text-blue-700">TẬP ĐOÀN BƯU CHÍNH VIỄN THÔNG VIỆT NAM — VNPT</div>
+                        <h2 id="psTitleHeading" class="text-base sm:text-lg font-extrabold text-slate-950 uppercase mt-1">
+                            BẢNG KÊ ĐỐI SOÁT LƯƠNG ĐƠN GIÁ & HOA HỒNG THÁNG --/----
+                        </h2>
+                        <p class="text-[11px] text-slate-500 mt-0.5">Chứng từ tổng hợp doanh thu dịch vụ, lương đơn giá & hoa hồng thực nhận trong kỳ</p>
+                    </div>
+                    <div class="text-left sm:text-right text-xs space-y-0.5 bg-slate-50 px-3 py-2 rounded-lg border border-slate-200">
+                        <div>Nhân viên: <strong id="psEmployeeName" class="text-slate-950">—</strong></div>
+                        <div>Tài khoản: <span id="psEmployeeHandle" class="font-mono font-semibold text-blue-700">@user</span></div>
+                        <div>Ngày lập phiếu: <strong id="psGeneratedDate">—</strong></div>
+                        <div>Trạng thái kỳ: <strong id="psStatusText" class="text-blue-700">Chưa chốt sổ</strong></div>
+                    </div>
+                </div>
+
+                <!-- 3 Summary Boxes + Vietnamese Words -->
+                <div class="space-y-2.5">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-200">
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-indigo-700">1. Tổng lương đơn giá</div>
+                            <div id="psSummaryUnitSalary" class="text-base sm:text-lg font-extrabold text-indigo-900 mt-0.5">0 ₫</div>
+                            <div class="text-[10px] text-slate-500">Tính trên hợp đồng phát sinh mới trong kỳ</div>
+                        </div>
+                        <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200">
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">2. Tổng hoa hồng thực nhận</div>
+                            <div id="psSummaryCommission" class="text-base sm:text-lg font-extrabold text-emerald-800 mt-0.5">0 ₫</div>
+                            <div class="text-[10px] text-slate-500">Hợp đồng đã thanh toán trong kỳ đối soát</div>
+                        </div>
+                        <div class="p-3 rounded-xl bg-slate-900 text-white">
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-300">3. Tổng thu nhập thực lãnh</div>
+                            <div id="psSummaryNetTotal" class="text-base sm:text-lg font-extrabold text-amber-400 mt-0.5">0 ₫</div>
+                            <div class="text-[10px] text-emerald-300 font-semibold">(Mục 1 + Mục 2)</div>
+                        </div>
+                    </div>
+                    <div class="px-3.5 py-2 rounded-lg bg-amber-50/80 border border-amber-200 text-xs">
+                        <span class="font-semibold text-slate-700">Số tiền bằng chữ: </span>
+                        <strong id="psAmountInWords" class="italic text-slate-950">Không đồng chẵn./.</strong>
+                    </div>
+                </div>
+
+                <!-- Table 1: New Contracts Created in Period -->
+                <div class="space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-900">
+                            I. Hợp đồng phát sinh mới trong kỳ <span id="psTable1PeriodLabel"></span>
+                        </h4>
+                        <span id="psTable1CountBadge" class="text-[11px] font-bold text-indigo-700">0 hợp đồng</span>
+                    </div>
+                    <div class="overflow-x-auto border border-slate-300 rounded-lg">
+                        <table class="w-full text-left border-collapse text-[11px]">
+                            <thead class="bg-slate-100 text-slate-900 border-b border-slate-300">
+                                <tr>
+                                    <th class="px-2 py-2 font-bold text-center border-r border-slate-300 w-8">STT</th>
+                                    <th class="px-2 py-2 font-bold border-r border-slate-300 whitespace-nowrap">Ngày tạo HĐ</th>
+                                    <th class="px-2 py-2 font-bold border-r border-slate-300">Mã TT / Mã TB</th>
+                                    <th class="px-2 py-2 font-bold border-r border-slate-300">Khách hàng</th>
+                                    <th class="px-2 py-2 font-bold border-r border-slate-300">Dịch vụ</th>
+                                    <th class="px-2 py-2 font-bold border-r border-slate-300 text-right whitespace-nowrap">Phí DV trước thuế</th>
+                                    <th class="px-2 py-2 font-bold border-r border-slate-300 text-center">% ĐG</th>
+                                    <th class="px-2 py-2 font-bold border-r border-slate-300 text-right whitespace-nowrap">Lương ĐG</th>
+                                    <th class="px-2 py-2 font-bold border-r border-slate-300 text-center whitespace-nowrap">Ngày TT</th>
+                                    <th class="px-2 py-2 font-bold border-r border-slate-300 text-center">% HH</th>
+                                    <th class="px-2 py-2 font-bold text-right whitespace-nowrap">Hoa hồng</th>
+                                </tr>
+                            </thead>
+                            <tbody id="psTable1Body" class="divide-y divide-slate-200">
+                            </tbody>
+                            <tfoot id="psTable1Foot" class="bg-slate-50 font-bold border-t border-slate-300">
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Table 2: Prior Period Contracts Paid in This Period -->
+                <div class="space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-900">
+                            II. Hợp đồng kỳ trước khách thanh toán trong kỳ <span id="psTable2PeriodLabel"></span>
+                        </h4>
+                        <span id="psTable2CountBadge" class="text-[11px] font-bold text-emerald-700">0 hợp đồng</span>
+                    </div>
+                    <div class="overflow-x-auto border border-slate-300 rounded-lg">
+                        <table class="w-full text-left border-collapse text-[11px]">
+                            <thead class="bg-slate-100 text-slate-900 border-b border-slate-300">
+                                <tr>
+                                    <th class="px-2 py-2 font-bold text-center border-r border-slate-300 w-8">STT</th>
+                                    <th class="px-2 py-2 font-bold border-r border-slate-300 whitespace-nowrap">Ngày tạo / Kỳ cũ</th>
+                                    <th class="px-2 py-2 font-bold border-r border-slate-300">Mã TT / Mã TB</th>
+                                    <th class="px-2 py-2 font-bold border-r border-slate-300">Khách hàng</th>
+                                    <th class="px-2 py-2 font-bold border-r border-slate-300">Dịch vụ</th>
+                                    <th class="px-2 py-2 font-bold border-r border-slate-300 text-right whitespace-nowrap">Phí DV trước thuế</th>
+                                    <th class="px-2 py-2 font-bold border-r border-slate-300 text-center whitespace-nowrap">Ngày TT</th>
+                                    <th class="px-2 py-2 font-bold border-r border-slate-300 text-center">% HH</th>
+                                    <th class="px-2 py-2 font-bold text-right whitespace-nowrap">Hoa hồng thực nhận</th>
+                                </tr>
+                            </thead>
+                            <tbody id="psTable2Body" class="divide-y divide-slate-200">
+                            </tbody>
+                            <tfoot id="psTable2Foot" class="bg-slate-50 font-bold border-t border-slate-300">
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Signature Block -->
+                <div class="grid grid-cols-2 gap-6 pt-4 text-center text-xs">
+                    <div class="space-y-1">
+                        <div class="font-bold uppercase text-slate-800">Người lập phiếu</div>
+                        <div class="text-[11px] italic text-slate-500">(Ký và ghi rõ họ tên)</div>
+                        <div class="h-14"></div>
+                        <div id="psSignEmployeeName" class="font-bold text-slate-900">—</div>
+                    </div>
+                    <div class="space-y-1">
+                        <div class="font-bold uppercase text-slate-800">Xác nhận của Quản lý / Kế toán</div>
+                        <div class="text-[11px] italic text-slate-500">(Ký, đóng dấu xác nhận đối soát)</div>
+                        <div class="h-14"></div>
+                        <div class="font-semibold text-slate-400">....................................................</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal Footer (Hidden on Print) -->
+            <div class="no-print flex items-center justify-between pt-4 mt-4 border-t border-slate-100">
+                <span class="text-[11px] text-slate-500">* Khi kỳ lương đã <strong>Chốt sổ</strong>, hệ thống sẽ khóa chỉnh sửa các hợp đồng thuộc kỳ đó để bảo toàn số liệu.</span>
+                <button type="button" onclick="closeModal('payslipModal')" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold cursor-pointer">Đóng</button>
+            </div>
+        </div>
+    </div>
+
     <!-- ADMIN RESET MEMBER PASSWORD MODAL -->
     <div id="adminResetPwdModal" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-[105] flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 border border-slate-200">
@@ -2074,8 +2328,87 @@
             records: [],
             services: [...DEFAULT_SERVICES],
             docStatuses: [...DEFAULT_DOC_STATUSES],
+            lockedPeriods: {},
             googleClientId: ''
         };
+
+        // =========================================================================
+        // PERIOD LOCKING & VIETNAMESE NUMBER-TO-WORDS HELPERS
+        // =========================================================================
+        function isPeriodLocked(periodMMYYYY) {
+            if (!periodMMYYYY || !appState.lockedPeriods) return false;
+            return Boolean(appState.lockedPeriods[periodMMYYYY]);
+        }
+
+        function getRecordLockedPeriods(rec) {
+            if (!rec) return [];
+            const locked = [];
+            const cPeriod = getMonthYearFromDate(rec.contractDate);
+            const pPeriod = getMonthYearFromDate(rec.paymentDate);
+            if (cPeriod && isPeriodLocked(cPeriod)) locked.push(cPeriod);
+            if (pPeriod && pPeriod !== cPeriod && isPeriodLocked(pPeriod)) locked.push(pPeriod);
+            return locked;
+        }
+
+        function checkRecordEditLocked(rec, actionLabel = 'chỉnh sửa') {
+            const lockedList = getRecordLockedPeriods(rec);
+            if (lockedList.length > 0) {
+                showToast(`Kỳ lương ${lockedList.join(', ')} đã CHỐT SỔ! Vui lòng mở khóa trong mục "Phiếu lương / Chốt sổ" trước khi ${actionLabel}.`, 'warning');
+                return true;
+            }
+            return false;
+        }
+
+        function readThreeDigitsVN(num, showZeroHundred) {
+            const digits = ['không', 'một', 'hai', 'ba', 'bốn', 'năm', 'sáu', 'bảy', 'tám', 'chín'];
+            const hundred = Math.floor(num / 100);
+            const ten = Math.floor((num % 100) / 10);
+            const unit = num % 10;
+            let result = '';
+
+            if (hundred > 0 || showZeroHundred) {
+                result += digits[hundred] + ' trăm';
+                if (ten === 0 && unit > 0) result += ' linh';
+            }
+            if (ten > 1) {
+                result += (result ? ' ' : '') + digits[ten] + ' mươi';
+                if (unit === 1) result += ' mốt';
+                else if (unit === 5) result += ' lăm';
+                else if (unit > 0) result += ' ' + digits[unit];
+            } else if (ten === 1) {
+                result += (result ? ' ' : '') + 'mười';
+                if (unit === 5) result += ' lăm';
+                else if (unit > 0) result += ' ' + digits[unit];
+            } else if (ten === 0 && unit > 0) {
+                result += (result ? ' ' : '') + digits[unit];
+            }
+            return result.trim();
+        }
+
+        function numberToVietnameseCurrencyWords(amount) {
+            const n = Math.round(Math.abs(Number(amount) || 0));
+            if (n === 0) return 'Không đồng chẵn./.';
+            const units = ['', 'nghìn', 'triệu', 'tỷ', 'nghìn tỷ', 'triệu tỷ'];
+            const groups = [];
+            let temp = n;
+            while (temp > 0) {
+                groups.push(temp % 1000);
+                temp = Math.floor(temp / 1000);
+            }
+            const parts = [];
+            for (let i = groups.length - 1; i >= 0; i--) {
+                const grp = groups[i];
+                if (grp > 0) {
+                    const showZeroHundred = i < groups.length - 1;
+                    const grpText = readThreeDigitsVN(grp, showZeroHundred);
+                    const unitText = units[i] ? ' ' + units[i] : '';
+                    parts.push(grpText + unitText);
+                }
+            }
+            const joined = parts.join(' ').replace(/\s+/g, ' ').trim();
+            const capitalized = joined.charAt(0).toUpperCase() + joined.slice(1);
+            return `${capitalized} đồng chẵn./.`;
+        }
 
         let currentDisplayMode = window.innerWidth < 768 ? 'card' : 'table';
         let userHasManuallyToggledView = false;
@@ -2803,6 +3136,7 @@
                         records: initialRecords,
                         services: initialServices,
                         docStatuses: [...DEFAULT_DOC_STATUSES],
+                        lockedPeriods: {},
                         googleClientId: "",
                         createdAt: new Date().toISOString(),
                         updatedAt: new Date().toISOString()
@@ -2822,6 +3156,7 @@
                         records: initialRecords,
                         services: initialServices,
                         docStatuses: [...DEFAULT_DOC_STATUSES],
+                        lockedPeriods: {},
                         googleClientId: ""
                     };
                     setLocalUsersStore(store);
@@ -2829,7 +3164,7 @@
 
                 safeStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ username, displayName }));
                 saveRecentAccount(username, displayName);
-                await enterWorkspace(username, displayName, initialRecords, initialServices, "", [...DEFAULT_DOC_STATUSES]);
+                await enterWorkspace(username, displayName, initialRecords, initialServices, "", [...DEFAULT_DOC_STATUSES], { lockedPeriods: {} });
                 showToast(`Tạo tài khoản "@${username}" thành công!`, 'success');
             } catch (err) {
                 console.error("Registration error:", err);
@@ -2895,7 +3230,7 @@
                         userData.services || [...DEFAULT_SERVICES],
                         userData.googleClientId || "",
                         userData.docStatuses || [...DEFAULT_DOC_STATUSES],
-                        { role: userData.role, mustChangePassword: forcePwd }
+                        { role: userData.role, mustChangePassword: forcePwd, lockedPeriods: userData.lockedPeriods || {} }
                     );
                     showToast(`Xin chào ${displayName}! Dữ liệu đã được tải đồng bộ.`, 'success');
                 } else {
@@ -2915,7 +3250,7 @@
                     }
                     const forcePwd = Boolean(userData.mustChangePassword) || (username === 'admin' && String(userData.password) === 'admin123');
                     safeStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ username, displayName: userData.displayName }));
-                    await enterWorkspace(username, userData.displayName, userData.records || [], userData.services || [...DEFAULT_SERVICES], "", userData.docStatuses || [...DEFAULT_DOC_STATUSES], { role: userData.role, mustChangePassword: forcePwd });
+                    await enterWorkspace(username, userData.displayName, userData.records || [], userData.services || [...DEFAULT_SERVICES], "", userData.docStatuses || [...DEFAULT_DOC_STATUSES], { role: userData.role, mustChangePassword: forcePwd, lockedPeriods: userData.lockedPeriods || {} });
                 }
             } catch (err) {
                 console.error("Login error:", err);
@@ -2940,7 +3275,7 @@
                     if (snap.exists()) {
                         const d = snap.data();
                         safeStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ username: demoUser, displayName: d.displayName || demoDisplay }));
-                        await enterWorkspace(demoUser, d.displayName || demoDisplay, d.records || [], d.services || [...DEFAULT_SERVICES], d.googleClientId || "", d.docStatuses || [...DEFAULT_DOC_STATUSES]);
+                        await enterWorkspace(demoUser, d.displayName || demoDisplay, d.records || [], d.services || [...DEFAULT_SERVICES], d.googleClientId || "", d.docStatuses || [...DEFAULT_DOC_STATUSES], { lockedPeriods: d.lockedPeriods || {} });
                     } else {
                         const initRecs = JSON.parse(JSON.stringify(SAMPLE_RECORDS));
                         await setDoc(userDocRef, {
@@ -2950,12 +3285,13 @@
                             records: initRecs,
                             services: [...DEFAULT_SERVICES],
                             docStatuses: [...DEFAULT_DOC_STATUSES],
+                            lockedPeriods: {},
                             googleClientId: "",
                             createdAt: new Date().toISOString(),
                             updatedAt: new Date().toISOString()
                         });
                         safeStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ username: demoUser, displayName: demoDisplay }));
-                        await enterWorkspace(demoUser, demoDisplay, initRecs, [...DEFAULT_SERVICES], "", [...DEFAULT_DOC_STATUSES]);
+                        await enterWorkspace(demoUser, demoDisplay, initRecs, [...DEFAULT_SERVICES], "", [...DEFAULT_DOC_STATUSES], { lockedPeriods: {} });
                     }
                 } catch (err) {
                     const initRecs = JSON.parse(JSON.stringify(SAMPLE_RECORDS));
@@ -2981,6 +3317,7 @@
             appState.records = Array.isArray(records) ? records : [];
             appState.services = Array.isArray(services) && services.length ? services : [...DEFAULT_SERVICES];
             appState.docStatuses = Array.isArray(docStatuses) && docStatuses.length ? docStatuses : [...DEFAULT_DOC_STATUSES];
+            appState.lockedPeriods = (options.lockedPeriods && typeof options.lockedPeriods === 'object') ? options.lockedPeriods : {};
             appState.googleClientId = googleClientId || "";
 
             document.getElementById('userDisplayName').textContent = activeProfileName;
@@ -3021,6 +3358,7 @@
                                 appState.records = remote.records;
                                 appState.services = remote.services || appState.services;
                                 appState.docStatuses = remote.docStatuses || appState.docStatuses;
+                                appState.lockedPeriods = (remote.lockedPeriods && typeof remote.lockedPeriods === 'object') ? remote.lockedPeriods : appState.lockedPeriods;
                                 populateServiceSelects();
                                 populatePayrollPeriods();
                                 renderAll();
@@ -3060,6 +3398,7 @@
                 records: appState.records,
                 services: appState.services,
                 docStatuses: appState.docStatuses,
+                lockedPeriods: appState.lockedPeriods || {},
                 googleClientId: appState.googleClientId || ""
             };
             setLocalUsersStore(store);
@@ -3079,6 +3418,7 @@
                     records: appState.records,
                     services: appState.services,
                     docStatuses: appState.docStatuses,
+                    lockedPeriods: appState.lockedPeriods || {},
                     googleClientId: appState.googleClientId || "",
                     updatedAt: new Date().toISOString()
                 }, { merge: true });
@@ -3158,7 +3498,7 @@
                                 d.services || [...DEFAULT_SERVICES],
                                 d.googleClientId || "",
                                 d.docStatuses || [...DEFAULT_DOC_STATUSES],
-                                { role: d.role, mustChangePassword: forcePwd }
+                                { role: d.role, mustChangePassword: forcePwd, lockedPeriods: d.lockedPeriods || {} }
                             );
                             return;
                         }
@@ -3167,7 +3507,7 @@
                         if (store[savedSession.username]) {
                             const d = store[savedSession.username];
                             const forcePwd = Boolean(d.mustChangePassword) || (savedSession.username === 'admin' && String(d.password) === 'admin123');
-                            await enterWorkspace(savedSession.username, d.displayName, d.records || [], d.services || [...DEFAULT_SERVICES], "", d.docStatuses || [...DEFAULT_DOC_STATUSES], { role: d.role, mustChangePassword: forcePwd });
+                            await enterWorkspace(savedSession.username, d.displayName, d.records || [], d.services || [...DEFAULT_SERVICES], "", d.docStatuses || [...DEFAULT_DOC_STATUSES], { role: d.role, mustChangePassword: forcePwd, lockedPeriods: d.lockedPeriods || {} });
                             return;
                         }
                     }
@@ -3739,6 +4079,7 @@
             appState.records = Array.isArray(memberData.records) ? memberData.records : [];
             appState.services = Array.isArray(memberData.services) && memberData.services.length ? memberData.services : [...DEFAULT_SERVICES];
             appState.docStatuses = Array.isArray(memberData.docStatuses) && memberData.docStatuses.length ? memberData.docStatuses : [...DEFAULT_DOC_STATUSES];
+            appState.lockedPeriods = (memberData.lockedPeriods && typeof memberData.lockedPeriods === 'object') ? memberData.lockedPeriods : {};
 
             const banner = document.getElementById('adminViewingBanner');
             const bannerLabel = document.getElementById('adminViewingMemberLabel');
@@ -4497,10 +4838,17 @@
             }
 
             const ruleBanner = document.getElementById('payrollRuleBanner');
+            const toolbarLockBadge = document.getElementById('toolbarPeriodLockIcon');
+            if (toolbarLockBadge) {
+                toolbarLockBadge.classList.toggle('hidden', selectedPeriod === 'ALL' || !isPeriodLocked(selectedPeriod));
+            }
             if (selectedPeriod !== 'ALL') {
                 ruleBanner.classList.remove('hidden');
+                const lockBadgeHtml = isPeriodLocked(selectedPeriod)
+                    ? `<span class="ml-1.5 px-2 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-extrabold">ĐÃ CHỐT SỔ</span>`
+                    : `<span class="ml-1.5 px-2 py-0.5 rounded bg-blue-100 text-blue-800 text-[10px] font-bold">Chưa chốt sổ</span>`;
                 document.getElementById('payrollRuleText').innerHTML =
-                    `Đang lọc <strong>Kỳ lương ${selectedPeriod}</strong> — Tổng lương được nhận bao gồm <strong>Lương đơn giá</strong> + <strong>Hoa hồng</strong> của kỳ:`;
+                    `Đang lọc <strong>Kỳ lương ${selectedPeriod}</strong> ${lockBadgeHtml} — Tổng lương được nhận bao gồm <strong>Lương đơn giá</strong> + <strong>Hoa hồng</strong> của kỳ:`;
                 document.getElementById('bannerPeriodLabel').textContent = selectedPeriod;
             } else {
                 ruleBanner.classList.add('hidden');
@@ -5181,7 +5529,13 @@
         window.quickMarkPaidToday = function(id) {
             const rec = appState.records.find(r => r.id === id);
             if (!rec) return;
+            if (checkRecordEditLocked(rec, 'cập nhật thanh toán')) return;
             const todayIso = new Date().toISOString().slice(0, 10);
+            const targetPayPeriod = getMonthYearFromDate(todayIso);
+            if (targetPayPeriod && isPeriodLocked(targetPayPeriod)) {
+                showToast(`Kỳ lương ${targetPayPeriod} đã CHỐT SỔ! Vui lòng mở khóa kỳ này trước khi ghi nhận thanh toán.`, 'warning');
+                return;
+            }
             rec.paymentDate = todayIso;
             populatePayrollPeriods();
             renderAll();
@@ -5192,6 +5546,11 @@
         window.inlineUpdateField = function(id, field, rawVal, inputEl) {
             const rec = appState.records.find(r => r.id === id);
             if (!rec) return;
+
+            if (checkRecordEditLocked(rec, 'chỉnh sửa dữ liệu')) {
+                renderAll();
+                return;
+            }
 
             if (field === 'invoiceNo' && (!rec.invoiceDate || rec.invoiceDate.trim() === '')) {
                 rec.invoiceNo = '';
@@ -5204,6 +5563,12 @@
                 const parsedIso = parseFlexibleDateToISO(rawVal);
                 if (parsedIso === null) {
                     showToast('Ngày không hợp lệ! Vui lòng nhập đúng định dạng dd/mm/yyyy hoặc ddmmyyyy (VD: 20/10/2026 hoặc 20102026).', 'error');
+                    if (inputEl) inputEl.value = formatDateVN(rec[field] || '');
+                    return;
+                }
+                const newPeriod = getMonthYearFromDate(parsedIso);
+                if (field === 'paymentDate' && newPeriod && isPeriodLocked(newPeriod)) {
+                    showToast(`Kỳ lương ${newPeriod} đã CHỐT SỔ! Không thể ghi nhận ngày thanh toán vào kỳ đã chốt.`, 'warning');
                     if (inputEl) inputEl.value = formatDateVN(rec[field] || '');
                     return;
                 }
@@ -5324,6 +5689,7 @@
         window.openEditRecordModal = function(id) {
             const rec = appState.records.find(r => r.id === id);
             if (!rec) return;
+            if (checkRecordEditLocked(rec, 'chỉnh sửa hợp đồng')) return;
 
             document.getElementById('recordModalTitle').textContent = 'Chỉnh Sửa Thông Tin Hợp Đồng';
             document.getElementById('editRecordId').value = rec.id;
@@ -5400,9 +5766,22 @@
             }
 
             const editId = document.getElementById('editRecordId').value;
+            const contractDateVal = document.getElementById('fContractDate').value;
+            const newContractPeriod = getMonthYearFromDate(contractDateVal);
+            const newPaymentPeriod = getMonthYearFromDate(paymentDate);
+
+            if (newContractPeriod && isPeriodLocked(newContractPeriod)) {
+                showToast(`Kỳ lương ${newContractPeriod} đã CHỐT SỔ! Vui lòng mở khóa kỳ ${newContractPeriod} trong "Phiếu lương / Chốt sổ" trước khi lưu hợp đồng thuộc kỳ này.`, 'warning');
+                return;
+            }
+            if (newPaymentPeriod && isPeriodLocked(newPaymentPeriod)) {
+                showToast(`Kỳ lương ${newPaymentPeriod} đã CHỐT SỔ! Vui lòng mở khóa kỳ ${newPaymentPeriod} trước khi lưu ngày thanh toán thuộc kỳ này.`, 'warning');
+                return;
+            }
+
             const recordPayload = {
                 id: editId || `rec_${Date.now()}`,
-                contractDate: document.getElementById('fContractDate').value,
+                contractDate: contractDateVal,
                 services: [...modalSelectedServices],
                 service: modalSelectedServices.join(', '),
                 docStatus: document.getElementById('fDocStatus').value,
@@ -5442,6 +5821,7 @@
         window.deleteRecord = async function(id) {
             const rec = appState.records.find(r => r.id === id);
             if (!rec) return;
+            if (checkRecordEditLocked(rec, 'xóa dòng công việc')) return;
             const confirmed = await showConfirmDialog(
                 'Xóa dòng công việc',
                 `Bạn có chắc chắn muốn xóa hợp đồng của khách hàng "${rec.customerName}" không?`
@@ -5456,30 +5836,393 @@
         };
 
         // =========================================================================
-        // 6B. DEBT STATUS & MONTHLY REVENUE SUMMARY MODAL (TÌNH HÌNH CÔNG NỢ)
+        // 6C. PAYSLIP & PERIOD CLOSING (CHỐT SỔ & PHIẾU LƯƠNG ĐỐI SOÁT CUỐI THÁNG)
         // =========================================================================
-        window.openDebtStatusModal = function() {
-            const select = document.getElementById('debtMonthFilter');
-            const currentToolbarPeriod = document.getElementById('filterPayrollPeriod').value;
+        function getAllAvailablePeriodsSorted() {
             const periodsSet = new Set();
             appState.records.forEach(r => {
-                const m = getMonthYearFromDate(r.contractDate);
-                if (m) periodsSet.add(m);
+                const cPeriod = getMonthYearFromDate(r.contractDate);
+                const pPeriod = getMonthYearFromDate(r.paymentDate);
+                if (cPeriod) periodsSet.add(cPeriod);
+                if (pPeriod) periodsSet.add(pPeriod);
             });
-            const sorted = Array.from(periodsSet).sort((a, b) => {
+            Object.keys(appState.lockedPeriods || {}).forEach(p => {
+                if (appState.lockedPeriods[p]) periodsSet.add(p);
+            });
+            if (periodsSet.size === 0) {
+                const now = new Date();
+                periodsSet.add(`${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`);
+            }
+            return Array.from(periodsSet).sort((a, b) => {
                 const [mA, yA] = a.split('/').map(Number);
                 const [mB, yB] = b.split('/').map(Number);
                 return yB !== yA ? yB - yA : mB - mA;
             });
-            select.innerHTML = `<option value="ALL">Tất cả các tháng</option>` +
-                sorted.map(p => `<option value="${p}">Tháng ${p}</option>`).join('');
+        }
 
-            if (currentToolbarPeriod && currentToolbarPeriod !== 'ALL' && sorted.includes(currentToolbarPeriod)) {
-                select.value = currentToolbarPeriod;
+        function computePayslipDatasetForPeriod(selectedPeriod) {
+            const table1Rows = [];
+            const table2Rows = [];
+
+            appState.records.forEach(rec => {
+                const isPaid = Boolean(rec.paymentDate && rec.paymentDate.trim() !== '');
+                const contractPeriod = getMonthYearFromDate(rec.contractDate);
+                const paymentPeriod = getMonthYearFromDate(rec.paymentDate);
+
+                const fee = Number(rec.feePreTax) || 0;
+                const unitSalaryPct = rec.unitSalaryPct !== undefined && rec.unitSalaryPct !== '' ? Number(rec.unitSalaryPct) : 10;
+                const configuredCommPct = Number(rec.commissionPct) || 0;
+
+                const fullUnitSalary = Math.round(fee * (unitSalaryPct / 100));
+                const fullCommission = isPaid ? Math.round(fee * (configuredCommPct / 100)) : 0;
+
+                const createdInSelectedPeriod = contractPeriod === selectedPeriod;
+                const createdBeforeSelectedPeriod = contractPeriod && comparePeriodMMYYYY(contractPeriod, selectedPeriod) < 0;
+                const paidInSelectedPeriod = isPaid && paymentPeriod === selectedPeriod;
+
+                if (createdInSelectedPeriod) {
+                    const eligibleCommission = paidInSelectedPeriod ? fullCommission : 0;
+                    table1Rows.push({
+                        rec,
+                        isPaid,
+                        contractPeriod,
+                        paymentPeriod,
+                        fee,
+                        unitSalaryPct,
+                        configuredCommPct,
+                        eligibleUnitSalary: fullUnitSalary,
+                        eligibleCommission
+                    });
+                } else if (createdBeforeSelectedPeriod && paidInSelectedPeriod) {
+                    table2Rows.push({
+                        rec,
+                        isPaid,
+                        contractPeriod,
+                        paymentPeriod,
+                        fee,
+                        unitSalaryPct,
+                        configuredCommPct,
+                        eligibleUnitSalary: 0,
+                        eligibleCommission: fullCommission
+                    });
+                }
+            });
+
+            table1Rows.sort((a, b) => String(a.rec.contractDate || '').localeCompare(String(b.rec.contractDate || '')));
+            table2Rows.sort((a, b) => String(a.rec.paymentDate || '').localeCompare(String(b.rec.paymentDate || '')));
+
+            const t1FeeSum = table1Rows.reduce((s, x) => s + x.fee, 0);
+            const t1UnitSalarySum = table1Rows.reduce((s, x) => s + x.eligibleUnitSalary, 0);
+            const t1CommissionSum = table1Rows.reduce((s, x) => s + x.eligibleCommission, 0);
+
+            const t2FeeSum = table2Rows.reduce((s, x) => s + x.fee, 0);
+            const t2CommissionSum = table2Rows.reduce((s, x) => s + x.eligibleCommission, 0);
+
+            const totalUnitSalary = t1UnitSalarySum;
+            const totalCommission = t1CommissionSum + t2CommissionSum;
+            const netTotal = totalUnitSalary + totalCommission;
+
+            return {
+                selectedPeriod,
+                table1Rows,
+                table2Rows,
+                t1FeeSum,
+                t1UnitSalarySum,
+                t1CommissionSum,
+                t2FeeSum,
+                t2CommissionSum,
+                totalUnitSalary,
+                totalCommission,
+                netTotal
+            };
+        }
+
+        window.openPayslipModal = function() {
+            const select = document.getElementById('payslipPeriodSelect');
+            if (!select) return;
+            const sortedPeriods = getAllAvailablePeriodsSorted();
+            select.innerHTML = sortedPeriods.map(p => {
+                const lockedTag = isPeriodLocked(p) ? ' (Đã chốt sổ)' : '';
+                return `<option value="${p}">Kỳ lương ${p}${lockedTag}</option>`;
+            }).join('');
+
+            const toolbarPeriod = document.getElementById('filterPayrollPeriod')?.value || 'ALL';
+            if (toolbarPeriod !== 'ALL' && sortedPeriods.includes(toolbarPeriod)) {
+                select.value = toolbarPeriod;
+            } else if (sortedPeriods.length > 0) {
+                select.value = sortedPeriods[0];
             }
-            renderDebtStatusModal();
-            openModal('debtStatusModal');
+
+            renderPayslipPreview();
+            openModal('payslipModal');
             if (window.lucide) window.lucide.createIcons();
+        };
+
+        window.renderPayslipPreview = function() {
+            const select = document.getElementById('payslipPeriodSelect');
+            if (!select || !select.value) return;
+            const period = select.value;
+            const lockInfo = appState.lockedPeriods?.[period] || null;
+            const isLocked = Boolean(lockInfo);
+
+            // Update Lock Status Badge & Button
+            const statusBadge = document.getElementById('payslipLockStatusBadge');
+            const lockBtn = document.getElementById('toggleLockPeriodBtn');
+            const psStatusText = document.getElementById('psStatusText');
+
+            if (isLocked) {
+                const lockedTimeStr = lockInfo.lockedAt
+                    ? new Date(lockInfo.lockedAt).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' })
+                    : '';
+                if (statusBadge) {
+                    statusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300';
+                    statusBadge.innerHTML = `<i data-lucide="lock" class="w-3.5 h-3.5 text-emerald-700"></i><span>Đã chốt sổ${lockedTimeStr ? ' (' + lockedTimeStr + ')' : ''}</span>`;
+                }
+                if (lockBtn) {
+                    lockBtn.className = 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold shadow-xs transition cursor-pointer';
+                    lockBtn.innerHTML = `<i data-lucide="unlock" class="w-3.5 h-3.5"></i><span>Mở khóa kỳ này</span>`;
+                }
+                if (psStatusText) {
+                    psStatusText.className = 'text-emerald-700 font-extrabold';
+                    psStatusText.textContent = `Đã chốt sổ${lockedTimeStr ? ' lúc ' + lockedTimeStr : ''}`;
+                }
+            } else {
+                if (statusBadge) {
+                    statusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200';
+                    statusBadge.innerHTML = `<i data-lucide="unlock" class="w-3.5 h-3.5 text-blue-600"></i><span>Chưa chốt sổ</span>`;
+                }
+                if (lockBtn) {
+                    lockBtn.className = 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition cursor-pointer';
+                    lockBtn.innerHTML = `<i data-lucide="lock" class="w-3.5 h-3.5"></i><span>Chốt sổ kỳ này</span>`;
+                }
+                if (psStatusText) {
+                    psStatusText.className = 'text-blue-700 font-bold';
+                    psStatusText.textContent = 'Chưa chốt sổ (Tạm tính)';
+                }
+            }
+
+            const data = computePayslipDatasetForPeriod(period);
+            const empName = getCurrentTargetDisplayName() || 'Nhân viên kinh doanh';
+            const empUser = getCurrentTargetUsername() || 'user';
+            const todayStr = formatDateVN(new Date().toISOString().slice(0, 10));
+
+            document.getElementById('psTitleHeading').textContent = `BẢNG KÊ ĐỐI SOÁT LƯƠNG ĐƠN GIÁ & HOA HỒNG THÁNG ${period}`;
+            document.getElementById('psEmployeeName').textContent = empName;
+            document.getElementById('psEmployeeHandle').textContent = `@${empUser}`;
+            document.getElementById('psGeneratedDate').textContent = todayStr;
+            document.getElementById('psSignEmployeeName').textContent = empName;
+
+            document.getElementById('psSummaryUnitSalary').textContent = formatCurrency(data.totalUnitSalary);
+            document.getElementById('psSummaryCommission').textContent = formatCurrency(data.totalCommission);
+            document.getElementById('psSummaryNetTotal').textContent = formatCurrency(data.netTotal);
+            document.getElementById('psAmountInWords').textContent = numberToVietnameseCurrencyWords(data.netTotal);
+
+            // Render Table 1
+            document.getElementById('psTable1PeriodLabel').textContent = period;
+            document.getElementById('psTable1CountBadge').textContent = `${data.table1Rows.length} hợp đồng`;
+            const t1Body = document.getElementById('psTable1Body');
+            const t1Foot = document.getElementById('psTable1Foot');
+
+            if (data.table1Rows.length === 0) {
+                t1Body.innerHTML = `<tr><td colspan="11" class="py-4 text-center text-slate-500 italic">Không có hợp đồng phát sinh mới trong kỳ ${period}.</td></tr>`;
+                t1Foot.innerHTML = '';
+            } else {
+                t1Body.innerHTML = data.table1Rows.map((item, idx) => {
+                    const { rec, isPaid, fee, unitSalaryPct, configuredCommPct, eligibleUnitSalary, eligibleCommission } = item;
+                    const codes = [rec.paymentCode, rec.subscriberCode].filter(Boolean).join(' / ');
+                    const payDateLabel = isPaid
+                        ? formatDateVN(rec.paymentDate)
+                        : '<span class="text-slate-400 italic">Chưa TT</span>';
+                    const commNote = (!isPaid && configuredCommPct > 0)
+                        ? `<div class="text-[9px] text-slate-400">(Dự kiến ${configuredCommPct}%)</div>`
+                        : '';
+                    return `
+                        <tr>
+                            <td class="px-2 py-1.5 text-center border-r border-slate-300 font-semibold">${idx + 1}</td>
+                            <td class="px-2 py-1.5 border-r border-slate-300 whitespace-nowrap">${formatDateVN(rec.contractDate)}</td>
+                            <td class="px-2 py-1.5 border-r border-slate-300 font-mono text-[10px]">${codes}</td>
+                            <td class="px-2 py-1.5 border-r border-slate-300 font-semibold">${rec.customerName || ''}</td>
+                            <td class="px-2 py-1.5 border-r border-slate-300">${parseRecordServices(rec).join(', ')}</td>
+                            <td class="px-2 py-1.5 border-r border-slate-300 text-right font-semibold whitespace-nowrap">${formatCurrency(fee)}</td>
+                            <td class="px-2 py-1.5 border-r border-slate-300 text-center">${unitSalaryPct}%</td>
+                            <td class="px-2 py-1.5 border-r border-slate-300 text-right font-bold text-indigo-800 whitespace-nowrap">${formatCurrency(eligibleUnitSalary)}</td>
+                            <td class="px-2 py-1.5 border-r border-slate-300 text-center whitespace-nowrap">${payDateLabel}</td>
+                            <td class="px-2 py-1.5 border-r border-slate-300 text-center">${isPaid ? configuredCommPct + '%' : '0%'}${commNote}</td>
+                            <td class="px-2 py-1.5 text-right font-bold text-emerald-800 whitespace-nowrap">${formatCurrency(eligibleCommission)}</td>
+                        </tr>
+                    `;
+                }).join('');
+
+                t1Foot.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="px-2 py-2 text-right uppercase text-slate-700 border-r border-slate-300">Cộng mục I (${data.table1Rows.length} HĐ):</td>
+                        <td class="px-2 py-2 text-right text-slate-900 border-r border-slate-300 whitespace-nowrap">${formatCurrency(data.t1FeeSum)}</td>
+                        <td class="px-2 py-2 text-center border-r border-slate-300">—</td>
+                        <td class="px-2 py-2 text-right text-indigo-900 border-r border-slate-300 whitespace-nowrap">${formatCurrency(data.t1UnitSalarySum)}</td>
+                        <td colspan="2" class="px-2 py-2 text-center border-r border-slate-300">—</td>
+                        <td class="px-2 py-2 text-right text-emerald-900 whitespace-nowrap">${formatCurrency(data.t1CommissionSum)}</td>
+                    </tr>
+                `;
+            }
+
+            // Render Table 2
+            document.getElementById('psTable2PeriodLabel').textContent = period;
+            document.getElementById('psTable2CountBadge').textContent = `${data.table2Rows.length} hợp đồng`;
+            const t2Body = document.getElementById('psTable2Body');
+            const t2Foot = document.getElementById('psTable2Foot');
+
+            if (data.table2Rows.length === 0) {
+                t2Body.innerHTML = `<tr><td colspan="9" class="py-4 text-center text-slate-500 italic">Không có hợp đồng kỳ trước thanh toán trong kỳ ${period}.</td></tr>`;
+                t2Foot.innerHTML = '';
+            } else {
+                t2Body.innerHTML = data.table2Rows.map((item, idx) => {
+                    const { rec, contractPeriod, fee, configuredCommPct, eligibleCommission } = item;
+                    const codes = [rec.paymentCode, rec.subscriberCode].filter(Boolean).join(' / ');
+                    return `
+                        <tr>
+                            <td class="px-2 py-1.5 text-center border-r border-slate-300 font-semibold">${idx + 1}</td>
+                            <td class="px-2 py-1.5 border-r border-slate-300 whitespace-nowrap">${formatDateVN(rec.contractDate)} <span class="text-[10px] text-slate-500">(Kỳ ${contractPeriod})</span></td>
+                            <td class="px-2 py-1.5 border-r border-slate-300 font-mono text-[10px]">${codes}</td>
+                            <td class="px-2 py-1.5 border-r border-slate-300 font-semibold">${rec.customerName || ''}</td>
+                            <td class="px-2 py-1.5 border-r border-slate-300">${parseRecordServices(rec).join(', ')}</td>
+                            <td class="px-2 py-1.5 border-r border-slate-300 text-right font-semibold whitespace-nowrap">${formatCurrency(fee)}</td>
+                            <td class="px-2 py-1.5 border-r border-slate-300 text-center whitespace-nowrap">${formatDateVN(rec.paymentDate)}</td>
+                            <td class="px-2 py-1.5 border-r border-slate-300 text-center">${configuredCommPct}%</td>
+                            <td class="px-2 py-1.5 text-right font-bold text-emerald-800 whitespace-nowrap">${formatCurrency(eligibleCommission)}</td>
+                        </tr>
+                    `;
+                }).join('');
+
+                t2Foot.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="px-2 py-2 text-right uppercase text-slate-700 border-r border-slate-300">Cộng mục II (${data.table2Rows.length} HĐ):</td>
+                        <td class="px-2 py-2 text-right text-slate-900 border-r border-slate-300 whitespace-nowrap">${formatCurrency(data.t2FeeSum)}</td>
+                        <td colspan="2" class="px-2 py-2 text-center border-r border-slate-300">—</td>
+                        <td class="px-2 py-2 text-right text-emerald-900 whitespace-nowrap">${formatCurrency(data.t2CommissionSum)}</td>
+                    </tr>
+                `;
+            }
+
+            if (window.lucide) window.lucide.createIcons();
+        };
+
+        window.toggleLockSelectedPayslipPeriod = async function() {
+            const select = document.getElementById('payslipPeriodSelect');
+            if (!select || !select.value) return;
+            const period = select.value;
+            const currentlyLocked = isPeriodLocked(period);
+
+            if (currentlyLocked) {
+                const confirmed = await showConfirmDialog(
+                    `Mở khóa kỳ lương ${period}`,
+                    `Bạn có chắc chắn muốn mở khóa kỳ lương ${period} để cho phép chỉnh sửa lại dữ liệu hợp đồng trong kỳ này không?`
+                );
+                if (!confirmed) return;
+                delete appState.lockedPeriods[period];
+                showToast(`Đã mở khóa kỳ lương ${period}. Bạn có thể chỉnh sửa dữ liệu của kỳ này.`, 'info');
+            } else {
+                const confirmed = await showConfirmDialog(
+                    `Chốt sổ kỳ lương ${period}`,
+                    `Sau khi chốt sổ kỳ ${period}, toàn bộ hợp đồng thuộc kỳ này sẽ được khóa chỉnh sửa/xóa để bảo toàn số liệu đối soát. Bạn muốn tiếp tục chốt sổ?`
+                );
+                if (!confirmed) return;
+                if (!appState.lockedPeriods || typeof appState.lockedPeriods !== 'object') {
+                    appState.lockedPeriods = {};
+                }
+                appState.lockedPeriods[period] = {
+                    lockedAt: new Date().toISOString(),
+                    lockedBy: activeUsername
+                };
+                showToast(`Đã CHỐT SỔ kỳ lương ${period} thành công! Số liệu đã được khóa bảo vệ.`, 'success');
+            }
+
+            // Refresh option labels in select while preserving selected value
+            const sortedPeriods = getAllAvailablePeriodsSorted();
+            select.innerHTML = sortedPeriods.map(p => {
+                const lockedTag = isPeriodLocked(p) ? ' (Đã chốt sổ)' : '';
+                return `<option value="${p}">Kỳ lương ${p}${lockedTag}</option>`;
+            }).join('');
+            select.value = period;
+
+            renderPayslipPreview();
+            renderAll();
+            scheduleAutoSave();
+        };
+
+        window.printPayslipA4 = function() {
+            window.print();
+        };
+
+        window.exportPayslipToExcel = function() {
+            if (!window.XLSX) {
+                showToast('Thư viện Excel đang tải, vui lòng thử lại sau giây lát.', 'warning');
+                return;
+            }
+            const select = document.getElementById('payslipPeriodSelect');
+            const period = select?.value;
+            if (!period) return;
+
+            const data = computePayslipDatasetForPeriod(period);
+            const empName = getCurrentTargetDisplayName();
+            const empUser = getCurrentTargetUsername();
+            const statusStr = isPeriodLocked(period) ? 'Đã chốt sổ' : 'Chưa chốt sổ';
+
+            const summarySheet = [
+                { 'Chỉ tiêu đối soát': 'Đơn vị', 'Giá trị': 'VNPT' },
+                { 'Chỉ tiêu đối soát': 'Kỳ đối soát lương', 'Giá trị': period },
+                { 'Chỉ tiêu đối soát': 'Trạng thái chốt sổ', 'Giá trị': statusStr },
+                { 'Chỉ tiêu đối soát': 'Nhân viên', 'Giá trị': `${empName} (@${empUser})` },
+                { 'Chỉ tiêu đối soát': 'Ngày lập phiếu', 'Giá trị': formatDateVN(new Date().toISOString().slice(0, 10)) },
+                { 'Chỉ tiêu đối soát': '1. Tổng lương đơn giá (VNĐ)', 'Giá trị': data.totalUnitSalary },
+                { 'Chỉ tiêu đối soát': '2. Tổng hoa hồng thực nhận (VNĐ)', 'Giá trị': data.totalCommission },
+                { 'Chỉ tiêu đối soát': '3. Tổng thu nhập thực lãnh (VNĐ)', 'Giá trị': data.netTotal },
+                { 'Chỉ tiêu đối soát': 'Số tiền bằng chữ', 'Giá trị': numberToVietnameseCurrencyWords(data.netTotal) }
+            ];
+
+            const sheet1Rows = data.table1Rows.map((item, idx) => ({
+                'STT': idx + 1,
+                'Ngày tạo HĐ': formatDateVN(item.rec.contractDate),
+                'Mã thanh toán': item.rec.paymentCode || '',
+                'Mã thuê bao': item.rec.subscriberCode || '',
+                'Khách hàng': item.rec.customerName || '',
+                'Dịch vụ': parseRecordServices(item.rec).join(', '),
+                'Phí DV trước thuế': item.fee,
+                '% Lương ĐG': item.unitSalaryPct,
+                'Lương ĐG': item.eligibleUnitSalary,
+                'Ngày thanh toán': item.isPaid ? formatDateVN(item.rec.paymentDate) : 'Chưa thanh toán',
+                '% Hoa hồng': item.isPaid ? item.configuredCommPct : 0,
+                'Hoa hồng thực nhận': item.eligibleCommission
+            }));
+
+            const sheet2Rows = data.table2Rows.map((item, idx) => ({
+                'STT': idx + 1,
+                'Ngày tạo HĐ': formatDateVN(item.rec.contractDate),
+                'Kỳ phát sinh cũ': item.contractPeriod,
+                'Mã thanh toán': item.rec.paymentCode || '',
+                'Mã thuê bao': item.rec.subscriberCode || '',
+                'Khách hàng': item.rec.customerName || '',
+                'Dịch vụ': parseRecordServices(item.rec).join(', '),
+                'Phí DV trước thuế': item.fee,
+                'Ngày thanh toán': formatDateVN(item.rec.paymentDate),
+                '% Hoa hồng': item.configuredCommPct,
+                'Hoa hồng thực nhận': item.eligibleCommission
+            }));
+
+            const wb = XLSX.utils.book_new();
+            const wsSummary = XLSX.utils.json_to_sheet(summarySheet);
+            wsSummary['!cols'] = [{ wch: 32 }, { wch: 48 }];
+            XLSX.utils.book_append_sheet(wb, wsSummary, 'TongHopPhieuLuong');
+
+            const ws1 = XLSX.utils.json_to_sheet(sheet1Rows.length ? sheet1Rows : [{ 'Thông báo': `Không có hợp đồng phát sinh mới trong kỳ ${period}` }]);
+            XLSX.utils.book_append_sheet(wb, ws1, '1_HDPhatSinhTrongKy');
+
+            const ws2 = XLSX.utils.json_to_sheet(sheet2Rows.length ? sheet2Rows : [{ 'Thông báo': `Không có hợp đồng kỳ trước thanh toán trong kỳ ${period}` }]);
+            XLSX.utils.book_append_sheet(wb, ws2, '2_HDKyTruocThanhToan');
+
+            const safePeriod = period.replace('/', '-');
+            const fileName = `PhieuLuong_VNPT_${empUser}_${safePeriod}.xlsx`;
+            XLSX.writeFile(wb, fileName);
+            showToast(`Đã xuất Excel Phiếu Lương: ${fileName}`, 'success');
         };
 
         window.renderDebtStatusModal = function() {
