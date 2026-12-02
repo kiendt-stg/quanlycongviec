@@ -67,8 +67,8 @@
         }
 
         /* Row Color Rules:
-           1. Chưa xuất hóa đơn -> chữ ĐỎ (#b91c1c), nền XANH NHẠT (#e0f2fe) (hoặc xanh ngọc nhạt nếu đã thanh toán)
-           2. Đã xuất hóa đơn -> chữ ĐEN (#0f172a), nền NÂU NHẠT (#f5ebe0) nếu chưa thanh toán, hoặc XANH NHẠT (#dcfce7) nếu đã thanh toán
+        1. Chưa xuất hóa đơn -> chữ ĐỎ (#b91c1c), nền XANH NHẠT (#e0f2fe) (hoặc xanh ngọc nhạt nếu đã thanh toán)
+        2. Đã xuất hóa đơn -> chữ ĐEN (#0f172a), nền NÂU NHẠT (#f5ebe0) nếu chưa thanh toán, hoặc XANH NHẠT (#dcfce7) nếu đã thanh toán
         */
         tr.row-unbilled-unpaid {
             background-color: #e0f2fe !important;
@@ -94,6 +94,28 @@
 
         tr.data-row:hover {
             filter: brightness(0.97);
+        }
+
+        /* Mobile Card View matching status colors */
+        .card-unbilled-unpaid {
+            background-color: #e0f2fe;
+            color: #b91c1c;
+            border-color: #bae6fd;
+        }
+        .card-unbilled-paid {
+            background-color: #ccfbf1;
+            color: #b91c1c;
+            border-color: #99f6e4;
+        }
+        .card-billed-unpaid {
+            background-color: #f5ebe0;
+            color: #0f172a;
+            border-color: #ebd9c8;
+        }
+        .card-billed-paid {
+            background-color: #dcfce7;
+            color: #0f172a;
+            border-color: #bbf7d0;
         }
 
         /* Compact inline inputs inside table */
@@ -319,6 +341,33 @@
             <form id="recordForm" class="mt-4 space-y-4">
                 <input type="hidden" id="editRecordId">
 
+                <!-- FEATURE #4: CUSTOMER DIRECTORY QUICK-SEARCH & AUTO-FILL -->
+                <div class="p-3 rounded-xl bg-blue-50/75 border border-blue-200/90 space-y-2 relative" id="customerDirectoryWrapper">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <label class="text-xs font-bold text-blue-900 flex items-center gap-1.5">
+                            <i data-lucide="contact" class="w-4 h-4 text-blue-600"></i>
+                            <span>Danh bạ khách hàng cũ — Tự động điền nhanh</span>
+                        </label>
+                        <span id="customerHistoryBadge" class="hidden px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-bold"></span>
+                    </div>
+                    <div class="relative">
+                        <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                        <input type="text" id="customerDirectorySearch"
+                            onfocus="renderCustomerDirectoryDropdown(this.value)"
+                            oninput="renderCustomerDirectoryDropdown(this.value)"
+                            placeholder="Gõ MST / CCCD, Tên khách hàng hoặc Mã thanh toán đã lưu để tự động điền..."
+                            autocomplete="off"
+                            class="w-full pl-8 pr-8 py-2 rounded-xl border border-blue-200 bg-white text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        <button type="button" id="clearCustDirSearchBtn" onclick="clearCustomerDirectorySearch()"
+                            class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer">
+                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <div id="customerDirectoryDropdown" class="hidden absolute left-0 right-0 mt-1 bg-white rounded-xl shadow-2xl border border-slate-200 max-h-52 overflow-y-auto z-50 divide-y divide-slate-100">
+                            <!-- Rendered dynamically -->
+                        </div>
+                    </div>
+                </div>
+
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">Ngày tạo hợp đồng <span class="text-red-500">*</span></label>
@@ -387,7 +436,7 @@
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">MST / Số CCCD (Tùy chọn)</label>
-                        <input type="text" id="fTaxId" placeholder="VD: 1801234567" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        <input type="text" id="fTaxId" oninput="handleTaxIdAutoLookup(this.value, false)" onblur="handleTaxIdAutoLookup(this.value, true)" placeholder="VD: 1801234567" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono focus:ring-2 focus:ring-blue-500 focus:outline-none">
                     </div>
                 </div>
 
@@ -799,11 +848,27 @@
             </div>
 
             <!-- Compact Color Legend -->
-            <div class="flex flex-wrap items-center gap-1.5 text-[10px] font-medium">
-                <span class="text-slate-400">Chú thích:</span>
-                <span class="px-1.5 py-0.5 rounded bg-[#e0f2fe] text-[#b91c1c] border border-sky-200">Chưa xuất HĐ</span>
-                <span class="px-1.5 py-0.5 rounded bg-[#f5ebe0] text-[#0f172a] border border-amber-200/80">Đã xuất HĐ • Chưa TT</span>
-                <span class="px-1.5 py-0.5 rounded bg-[#dcfce7] text-[#0f172a] border border-emerald-200">Đã xuất HĐ • Đã TT</span>
+            <div class="flex flex-wrap items-center gap-2 text-[10px] font-medium">
+                <!-- FEATURE #6: VIEW MODE SWITCHER (TABLE VS MOBILE CARD VIEW) -->
+                <div class="inline-flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200" role="group" aria-label="Chế độ hiển thị">
+                    <button type="button" id="viewModeTableBtn" onclick="setDisplayMode('table')"
+                        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white text-blue-700 shadow-2xs transition cursor-pointer">
+                        <i data-lucide="table" class="w-3.5 h-3.5"></i>
+                        <span>Bảng (PC)</span>
+                    </button>
+                    <button type="button" id="viewModeCardBtn" onclick="setDisplayMode('card')"
+                        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer">
+                        <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+                        <span>Thẻ (Mobile)</span>
+                    </button>
+                </div>
+
+                <div class="hidden sm:flex flex-wrap items-center gap-1.5">
+                    <span class="text-slate-400">Chú thích:</span>
+                    <span class="px-1.5 py-0.5 rounded bg-[#e0f2fe] text-[#b91c1c] border border-sky-200">Chưa xuất HĐ</span>
+                    <span class="px-1.5 py-0.5 rounded bg-[#f5ebe0] text-[#0f172a] border border-amber-200/80">Đã xuất HĐ • Chưa TT</span>
+                    <span class="px-1.5 py-0.5 rounded bg-[#dcfce7] text-[#0f172a] border border-emerald-200">Đã xuất HĐ • Đã TT</span>
+                </div>
             </div>
         </section>
 
@@ -826,7 +891,7 @@
         </div>
 
         <!-- 3. MAIN DATA TABLE -->
-        <section class="flex-1 flex flex-col bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden min-h-[420px]">
+        <section id="tableViewSection" class="flex-1 flex flex-col bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden min-h-[420px]">
             <div class="table-scroll-container flex-1 overflow-auto">
                 <table class="w-full text-left border-collapse text-xs">
                     <thead class="sticky-thead">
@@ -861,6 +926,16 @@
                         <!-- Rendered dynamically -->
                     </tfoot>
                 </table>
+            </div>
+        </section>
+
+        <!-- 3B. MOBILE CARD VIEW SECTION -->
+        <section id="cardViewSection" class="hidden flex-1 flex-col gap-3">
+            <div id="recordsCardContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <!-- Rendered dynamically -->
+            </div>
+            <div id="recordsCardFooter" class="bg-slate-900 text-white rounded-2xl p-3.5 shadow-md text-xs">
+                <!-- Rendered dynamically -->
             </div>
         </section>
     </main>
@@ -1378,6 +1453,48 @@
             docStatuses: [...DEFAULT_DOC_STATUSES],
             googleClientId: ''
         };
+
+        let currentDisplayMode = window.innerWidth < 768 ? 'card' : 'table';
+        let userHasManuallyToggledView = false;
+
+        window.setDisplayMode = function(mode, isAuto = false) {
+            currentDisplayMode = mode === 'card' ? 'card' : 'table';
+            if (!isAuto) {
+                userHasManuallyToggledView = true;
+            }
+            const tableSec = document.getElementById('tableViewSection');
+            const cardSec = document.getElementById('cardViewSection');
+            const tableBtn = document.getElementById('viewModeTableBtn');
+            const cardBtn = document.getElementById('viewModeCardBtn');
+
+            if (currentDisplayMode === 'card') {
+                if (tableSec) tableSec.classList.add('hidden');
+                if (cardSec) {
+                    cardSec.classList.remove('hidden');
+                    cardSec.classList.add('flex');
+                }
+                if (cardBtn) cardBtn.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white text-blue-700 shadow-2xs transition cursor-pointer';
+                if (tableBtn) tableBtn.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer';
+            } else {
+                if (cardSec) {
+                    cardSec.classList.add('hidden');
+                    cardSec.classList.remove('flex');
+                }
+                if (tableSec) tableSec.classList.remove('hidden');
+                if (tableBtn) tableBtn.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white text-blue-700 shadow-2xs transition cursor-pointer';
+                if (cardBtn) cardBtn.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer';
+            }
+            if (window.lucide) window.lucide.createIcons();
+        };
+
+        window.addEventListener('resize', () => {
+            if (!userHasManuallyToggledView) {
+                const preferred = window.innerWidth < 768 ? 'card' : 'table';
+                if (preferred !== currentDisplayMode) {
+                    window.setDisplayMode(preferred, true);
+                }
+            }
+        });
 
         let modalSelectedServices = [];
 
@@ -3032,7 +3149,164 @@
             if (userMenuWrap && userMenuDrop && !userMenuWrap.contains(e.target)) {
                 userMenuDrop.classList.add('hidden');
             }
+            const custDirWrap = document.getElementById('customerDirectoryWrapper');
+            const custDirDrop = document.getElementById('customerDirectoryDropdown');
+            if (custDirWrap && custDirDrop && !custDirWrap.contains(e.target)) {
+                custDirDrop.classList.add('hidden');
+            }
         });
+
+        // =========================================================================
+        // FEATURE #4: CUSTOMER DIRECTORY & AUTO-FILL BY MST / CCCD
+        // =========================================================================
+        function buildCustomerDirectory() {
+            const map = new Map();
+            appState.records.forEach(r => {
+                const tax = String(r.taxId || '').trim();
+                const name = String(r.customerName || '').trim();
+                const payCode = String(r.paymentCode || '').trim();
+                if (!tax && !name) return;
+
+                const key = tax ? `tax:${tax.toLowerCase()}` : `name:${normalizeSearchText(name)}`;
+                if (!map.has(key)) {
+                    map.set(key, {
+                        key,
+                        taxId: tax,
+                        customerName: name,
+                        paymentCode: payCode,
+                        contractCount: 1,
+                        lastService: parseRecordServices(r).join(', ')
+                    });
+                } else {
+                    const existing = map.get(key);
+                    existing.contractCount += 1;
+                    if (!existing.taxId && tax) existing.taxId = tax;
+                    if (!existing.customerName && name) existing.customerName = name;
+                    if (!existing.paymentCode && payCode) existing.paymentCode = payCode;
+                }
+            });
+            return Array.from(map.values()).sort((a, b) => b.contractCount - a.contractCount);
+        }
+
+        window.renderCustomerDirectoryDropdown = function(rawQuery) {
+            const dropdown = document.getElementById('customerDirectoryDropdown');
+            const clearBtn = document.getElementById('clearCustDirSearchBtn');
+            if (!dropdown) return;
+
+            const qStr = String(rawQuery || '').trim();
+            if (clearBtn) clearBtn.classList.toggle('hidden', !qStr);
+
+            const directory = buildCustomerDirectory();
+            if (directory.length === 0) {
+                dropdown.classList.add('hidden');
+                return;
+            }
+
+            const normQ = normalizeSearchText(qStr);
+            const matches = normQ
+                ? directory.filter(c => normalizeSearchText(`${c.taxId} ${c.customerName} ${c.paymentCode}`).includes(normQ))
+                : directory.slice(0, 12);
+
+            if (matches.length === 0) {
+                dropdown.innerHTML = `<div class="px-3 py-2.5 text-xs text-slate-500 text-center">Không tìm thấy khách hàng nào khớp với "${qStr}".</div>`;
+                dropdown.classList.remove('hidden');
+                return;
+            }
+
+            dropdown.innerHTML = matches.slice(0, 15).map(c => {
+                const safeKey = c.key.replace(/'/g, "\\'");
+                return `
+                    <button type="button" onclick="selectCustomerFromDirectory('${safeKey}')"
+                        class="w-full text-left px-3 py-2 hover:bg-blue-50 transition flex items-center justify-between gap-2 cursor-pointer">
+                        <div class="min-w-0 flex-1">
+                            <div class="text-xs font-bold text-slate-900 truncate">${c.customerName || '(Chưa có tên)'}</div>
+                            <div class="text-[11px] text-slate-500 font-mono flex flex-wrap items-center gap-2 mt-0.5">
+                                ${c.taxId ? `<span class="text-blue-700 font-semibold">MST: ${c.taxId}</span>` : ''}
+                                ${c.paymentCode ? `<span>Mã TT: ${c.paymentCode}</span>` : ''}
+                            </div>
+                        </div>
+                        <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold shrink-0">
+                            ${c.contractCount} HĐ cũ
+                        </span>
+                    </button>
+                `;
+            }).join('');
+
+            dropdown.classList.remove('hidden');
+        };
+
+        window.clearCustomerDirectorySearch = function() {
+            const inp = document.getElementById('customerDirectorySearch');
+            const dropdown = document.getElementById('customerDirectoryDropdown');
+            const clearBtn = document.getElementById('clearCustDirSearchBtn');
+            if (inp) inp.value = '';
+            if (dropdown) dropdown.classList.add('hidden');
+            if (clearBtn) clearBtn.classList.add('hidden');
+        };
+
+        window.selectCustomerFromDirectory = function(customerKey) {
+            const directory = buildCustomerDirectory();
+            const found = directory.find(c => c.key === customerKey);
+            const dropdown = document.getElementById('customerDirectoryDropdown');
+            if (dropdown) dropdown.classList.add('hidden');
+            if (!found) return;
+
+            if (found.taxId) document.getElementById('fTaxId').value = found.taxId;
+            if (found.customerName) document.getElementById('fCustomerName').value = found.customerName;
+            if (found.paymentCode) document.getElementById('fPaymentCode').value = found.paymentCode;
+
+            const badge = document.getElementById('customerHistoryBadge');
+            if (badge) {
+                badge.textContent = `Khách quen • Đã có ${found.contractCount} hợp đồng`;
+                badge.classList.remove('hidden');
+            }
+            const dirInput = document.getElementById('customerDirectorySearch');
+            if (dirInput) dirInput.value = `${found.taxId ? found.taxId + ' - ' : ''}${found.customerName}`;
+            const clearBtn = document.getElementById('clearCustDirSearchBtn');
+            if (clearBtn) clearBtn.classList.remove('hidden');
+
+            showToast(`Đã tự động điền thông tin khách hàng "${found.customerName}".`, 'success');
+        };
+
+        window.handleTaxIdAutoLookup = function(rawTax, isBlur = false) {
+            const tax = String(rawTax || '').trim();
+            const badge = document.getElementById('customerHistoryBadge');
+            if (!tax || tax.length < 4) {
+                if (badge) badge.classList.add('hidden');
+                return;
+            }
+
+            const directory = buildCustomerDirectory();
+            const matched = directory.find(c => c.taxId && c.taxId.toLowerCase() === tax.toLowerCase());
+            if (!matched) {
+                if (badge) badge.classList.add('hidden');
+                return;
+            }
+
+            if (badge) {
+                badge.textContent = `Khách quen • Đã có ${matched.contractCount} hợp đồng`;
+                badge.classList.remove('hidden');
+            }
+
+            const isAddingNew = !document.getElementById('editRecordId').value;
+            const nameInput = document.getElementById('fCustomerName');
+            const payInput = document.getElementById('fPaymentCode');
+
+            if (isAddingNew || isBlur) {
+                let filled = false;
+                if (matched.customerName && (!nameInput.value.trim() || isAddingNew)) {
+                    nameInput.value = matched.customerName;
+                    filled = true;
+                }
+                if (matched.paymentCode && !payInput.value.trim()) {
+                    payInput.value = matched.paymentCode;
+                    filled = true;
+                }
+                if (filled && isBlur) {
+                    showToast(`Tự động điền từ danh bạ MST ${matched.taxId}: ${matched.customerName}`, 'info');
+                }
+            }
+        };
 
         window.toggleUserProfileMenu = function(forceState) {
             const drop = document.getElementById('userProfileDropdown');
@@ -3819,6 +4093,12 @@
 
                             <td class="px-2.5 py-2 whitespace-nowrap text-center">
                                 <div class="inline-flex items-center gap-1">
+                                    ${!isPaid ? `
+                                        <button type="button" onclick="quickMarkPaidToday('${rec.id}')" title="Thanh toán hôm nay (1 chạm)"
+                                            class="p-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs transition cursor-pointer">
+                                            <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+                                        </button>
+                                    ` : ''}
                                     <button type="button" onclick="openEditRecordModal('${rec.id}')" title="Sửa chi tiết"
                                         class="p-1.5 rounded-lg bg-white/80 hover:bg-blue-600 hover:text-white text-slate-700 border border-slate-300/70 transition cursor-pointer">
                                         <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
@@ -3833,6 +4113,9 @@
                     `;
                 }).join('');
             }
+
+            // RENDER FEATURE #6: MOBILE CARD VIEW
+            renderMobileCards(computedRows, selectedPeriod);
 
             const totalRevenue = computedRows.reduce((acc, r) => acc + r.fee, 0);
             const totalEquipmentFee = computedRows.reduce((acc, r) => acc + r.equipmentFee, 0);
@@ -3913,6 +4196,161 @@
             }
 
             if (window.lucide) window.lucide.createIcons();
+        };
+
+        function renderMobileCards(computedRows, selectedPeriod) {
+            const container = document.getElementById('recordsCardContainer');
+            const footer = document.getElementById('recordsCardFooter');
+            if (!container || !footer) return;
+
+            if (computedRows.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-500">
+                        <div class="flex flex-col items-center justify-center gap-2">
+                            <i data-lucide="inbox" class="w-8 h-8 text-slate-400"></i>
+                            <p class="text-sm font-semibold">Không tìm thấy công việc / hợp đồng nào phù hợp với điều kiện lọc.</p>
+                            <button type="button" onclick="openAddRecordModal()" class="mt-1 px-3.5 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-bold">+ Thêm công việc mới</button>
+                        </div>
+                    </div>
+                `;
+                footer.innerHTML = `<div class="text-center text-slate-300">Chưa có dữ liệu hiển thị</div>`;
+                return;
+            }
+
+            container.innerHTML = computedRows.map((item, idx) => {
+                const {
+                    rec, isBilled, isPaid, fee, equipmentFee, equipmentQty,
+                    unitSalaryPct, configuredCommPct, eligibleUnitSalary, eligibleCommission, expectedCommission
+                } = item;
+
+                let cardClass = 'card-unbilled-unpaid';
+                if (!isBilled && !isPaid) cardClass = 'card-unbilled-unpaid';
+                else if (!isBilled && isPaid) cardClass = 'card-unbilled-paid';
+                else if (isBilled && !isPaid) cardClass = 'card-billed-unpaid';
+                else cardClass = 'card-billed-paid';
+
+                const recServices = parseRecordServices(rec);
+                const servicesBadges = recServices.length > 0
+                    ? recServices.map(s => `<span class="px-2 py-0.5 rounded-md bg-white/85 border border-slate-300/80 text-[11px] font-semibold text-slate-800">${s}</span>`).join('')
+                    : `<span class="text-[11px] italic opacity-70">Chưa chọn dịch vụ</span>`;
+
+                const docStatusOptions = getAllAvailableDocStatuses().map(st =>
+                    `<option value="${st}" ${rec.docStatus === st ? 'selected' : ''}>${st}</option>`
+                ).join('');
+
+                return `
+                    <article class="rounded-2xl border p-3.5 shadow-2xs flex flex-col justify-between gap-2.5 transition ${cardClass}">
+                        <!-- Top Row: STT, Date, Status Badges -->
+                        <div class="flex items-center justify-between gap-2 border-b border-black/10 pb-2">
+                            <div class="flex items-center gap-2">
+                                <span class="w-6 h-6 rounded-lg bg-slate-900 text-white text-[11px] font-extrabold flex items-center justify-center">#${idx + 1}</span>
+                                <span class="text-xs font-bold">${formatDateVN(rec.contractDate)}</span>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${isBilled ? 'bg-slate-800 text-white' : 'bg-red-600 text-white'}">
+                                    ${isBilled ? `Đã xuất HĐ${rec.invoiceNo ? ' #' + rec.invoiceNo : ''}` : 'Chưa xuất HĐ'}
+                                </span>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${isPaid ? 'bg-emerald-700 text-white' : 'bg-amber-600 text-white'}">
+                                    ${isPaid ? 'Đã TT' : 'Chưa TT'}
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Customer Info -->
+                        <div>
+                            <h4 class="text-sm font-extrabold leading-snug">${rec.customerName || 'Khách hàng'}</h4>
+                            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono opacity-85 mt-1">
+                                ${rec.taxId ? `<span>MST: <strong>${rec.taxId}</strong></span>` : ''}
+                                ${rec.paymentCode ? `<span>Mã TT: <strong>${rec.paymentCode}</strong></span>` : ''}
+                                ${rec.subscriberCode ? `<span>Mã TB: <strong>${rec.subscriberCode}</strong></span>` : ''}
+                            </div>
+                            ${rec.note ? `<p class="text-[11px] italic opacity-80 mt-1">${rec.note}</p>` : ''}
+                        </div>
+
+                        <!-- Services & Package -->
+                        <div class="flex flex-wrap items-center gap-1">
+                            ${servicesBadges}
+                            ${rec.packageName ? `<span class="px-2 py-0.5 rounded-md bg-blue-900/10 text-[11px] font-bold">Gói: ${rec.packageName}</span>` : ''}
+                        </div>
+
+                        <!-- Financial Grid -->
+                        <div class="grid grid-cols-3 gap-1.5 bg-white/75 rounded-xl p-2 border border-black/10 text-[11px]">
+                            <div>
+                                <div class="text-[10px] text-slate-500">Phí DV trước thuế</div>
+                                <div class="font-extrabold text-slate-900">${formatCurrency(fee)}</div>
+                            </div>
+                            <div>
+                                <div class="text-[10px] text-slate-500">Lương ĐG (${unitSalaryPct}%)</div>
+                                <div class="font-extrabold text-indigo-700">${formatCurrency(eligibleUnitSalary)}</div>
+                            </div>
+                            <div>
+                                <div class="text-[10px] text-slate-500">Hoa hồng (${configuredCommPct}%)</div>
+                                <div class="font-extrabold ${isPaid ? 'text-emerald-700' : 'text-slate-500'}">
+                                    ${isPaid ? formatCurrency(eligibleCommission) : `0 ₫ (${formatCurrency(expectedCommission)})`}
+                                </div>
+                            </div>
+                            ${(equipmentFee > 0 || equipmentQty > 0) ? `
+                                <div class="col-span-3 pt-1 border-t border-slate-200/80 flex items-center justify-between text-[10px] text-purple-800 font-bold">
+                                    <span>Thiết bị (${equipmentQty} cái):</span>
+                                    <span>${formatCurrency(equipmentFee)}</span>
+                                </div>
+                            ` : ''}
+                        </div>
+
+                        <!-- Quick Status & 1-Tap Actions -->
+                        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                            <select onchange="inlineUpdateField('${rec.id}', 'docStatus', this.value)" class="cell-input text-[11px] font-semibold">
+                                ${docStatusOptions}
+                            </select>
+
+                            <div class="flex items-center gap-1.5">
+                                ${!isPaid ? `
+                                    <button type="button" onclick="quickMarkPaidToday('${rec.id}')"
+                                        class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold shadow-xs transition cursor-pointer">
+                                        <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+                                        <span>Thanh toán hôm nay</span>
+                                    </button>
+                                ` : `
+                                    <span class="text-[11px] font-bold text-emerald-800 bg-white/80 px-2 py-1 rounded-lg border border-emerald-200">
+                                        TT: ${formatDateVN(rec.paymentDate)}
+                                    </span>
+                                `}
+                                <button type="button" onclick="openEditRecordModal('${rec.id}')" title="Sửa"
+                                    class="p-1.5 rounded-xl bg-white/90 hover:bg-blue-600 hover:text-white text-slate-700 border border-slate-300/80 transition cursor-pointer">
+                                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button type="button" onclick="deleteRecord('${rec.id}')" title="Xóa"
+                                    class="p-1.5 rounded-xl bg-white/90 hover:bg-red-600 hover:text-white text-slate-700 border border-slate-300/80 transition cursor-pointer">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+
+            const totalRevenue = computedRows.reduce((acc, r) => acc + r.fee, 0);
+            const totalUnitSalary = computedRows.reduce((acc, r) => acc + r.eligibleUnitSalary, 0);
+            const totalCommission = computedRows.reduce((acc, r) => acc + r.eligibleCommission, 0);
+            const totalIncome = totalUnitSalary + totalCommission;
+
+            footer.innerHTML = `
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="font-bold text-slate-300">Tổng ${selectedPeriod !== 'ALL' ? `Kỳ ${selectedPeriod}` : ''} (${computedRows.length} HĐ): <strong class="text-sky-300">${formatCurrency(totalRevenue)}</strong></span>
+                    <span class="font-extrabold text-amber-300">Lương nhận: <strong class="text-emerald-300 text-sm">${formatCurrency(totalIncome)}</strong></span>
+                </div>
+            `;
+        }
+
+        window.quickMarkPaidToday = function(id) {
+            const rec = appState.records.find(r => r.id === id);
+            if (!rec) return;
+            const todayIso = new Date().toISOString().slice(0, 10);
+            rec.paymentDate = todayIso;
+            populatePayrollPeriods();
+            renderAll();
+            scheduleAutoSave();
+            showToast(`Đã cập nhật thanh toán hôm nay (${formatDateVN(todayIso)}) cho "${rec.customerName}".`, 'success');
         };
 
         window.inlineUpdateField = function(id, field, rawVal, inputEl) {
@@ -4024,6 +4462,9 @@
             document.getElementById('recordModalTitle').textContent = 'Thêm Công Việc / Hợp Đồng Mới';
             document.getElementById('editRecordId').value = '';
             document.getElementById('recordForm').reset();
+            clearCustomerDirectorySearch();
+            const histBadge = document.getElementById('customerHistoryBadge');
+            if (histBadge) histBadge.classList.add('hidden');
 
             modalSelectedServices = [appState.services[0] || DEFAULT_SERVICES[0]];
             populateServiceSelects();
@@ -4048,6 +4489,9 @@
 
             document.getElementById('recordModalTitle').textContent = 'Chỉnh Sửa Thông Tin Hợp Đồng';
             document.getElementById('editRecordId').value = rec.id;
+            clearCustomerDirectorySearch();
+            const histBadge = document.getElementById('customerHistoryBadge');
+            if (histBadge) histBadge.classList.add('hidden');
             document.getElementById('fContractDate').value = rec.contractDate || '';
             modalSelectedServices = parseRecordServices(rec);
             populateServiceSelects();
@@ -4168,7 +4612,7 @@
         };
 
         // =========================================================================
-        // 6B. DEBT STATUS & MONTHLY REVENUE REPORT MODAL (TÌNH HÌNH CÔNG NỢ)
+        // 6B. DEBT STATUS & MONTHLY REVENUE SUMMARY MODAL (TÌNH HÌNH CÔNG NỢ)
         // =========================================================================
         window.openDebtStatusModal = function() {
             const select = document.getElementById('debtMonthFilter');
@@ -4468,6 +4912,7 @@
         // =========================================================================
         // 8. BOOTSTRAP APPLICATION
         // =========================================================================
+        window.setDisplayMode(currentDisplayMode, true);
         if (window.lucide) window.lucide.createIcons();
         window.addEventListener('load', () => {
             if (window.lucide) window.lucide.createIcons();
